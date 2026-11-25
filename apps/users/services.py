@@ -1,3 +1,4 @@
+import re
 import uuid
 from datetime import timedelta
 
@@ -15,13 +16,68 @@ class EmailEmUsoError(Exception):
     """O e-mail @alunos já está vinculado a outro número de WhatsApp."""
 
 
-def is_student_test_email(email: str | None) -> bool:
-    """E-mail de aluno fictício (``STUDENT_TEST_EMAILS``) aceito sem o link.
+TEST_ALIAS_FIRST_NUMBER = 100
 
-    Serve para testadores sem e-mail @alunos usarem os fluxos do aluno. Nenhum
-    e-mail é enviado a esses endereços; esvaziar a variável desliga o atalho.
+
+def _test_alias_parts() -> tuple[str, str] | None:
+    """(parte local, domínio) de ``STUDENT_TEST_ALIAS``, ou None se desligado."""
+    alias = settings.STUDENT_TEST_ALIAS
+    if not alias or "@" not in alias:
+        return None
+    local, domain = alias.split("@", 1)
+    return local, domain
+
+
+def is_student_test_alias(email: str | None) -> bool:
+    """O e-mail digitado é o e-mail de teste único (``STUDENT_TEST_ALIAS``)."""
+    return (
+        bool(email)
+        and _test_alias_parts() is not None
+        and (email.strip().lower() == settings.STUDENT_TEST_ALIAS)
+    )
+
+
+def is_student_test_email(email: str | None) -> bool:
+    """E-mail de aluno fictício aceito sem o link de confirmação.
+
+    Vale para os listados em ``STUDENT_TEST_EMAILS`` e, com ``STUDENT_TEST_ALIAS``
+    ligado, para as contas numeradas que o bot distribui a partir dele
+    (``iterbot.teste100@...``). Nenhum e-mail é enviado a esses endereços;
+    esvaziar as variáveis desliga o atalho.
     """
-    return bool(email) and email.strip().lower() in settings.STUDENT_TEST_EMAILS
+    if not email:
+        return False
+    normalized = email.strip().lower()
+    if normalized in settings.STUDENT_TEST_EMAILS:
+        return True
+    parts = _test_alias_parts()
+    if parts is None:
+        return False
+    local, domain = parts
+    return re.fullmatch(rf"{re.escape(local)}\d+@{re.escape(domain)}", normalized) is not None
+
+
+def _allocate_test_email(existing: UserProfile | None) -> str:
+    """Conta numerada para quem digitou o e-mail de teste único.
+
+    O mesmo número de WhatsApp recebe de volta a conta que já tem; um número novo
+    recebe a primeira livre a partir de ``TEST_ALIAS_FIRST_NUMBER``. As mensagens
+    são processadas uma a uma pelo worker (concurrency=1), então dois alunos não
+    disputam a mesma conta.
+    """
+    if existing and existing.email and is_student_test_email(existing.email):
+        return existing.email.lower()
+    local, domain = _test_alias_parts()  # type: ignore[misc]
+    used = {
+        e.lower()
+        for e in UserProfile.objects.filter(email__istartswith=local).values_list(
+            "email", flat=True
+        )
+    }
+    number = TEST_ALIAS_FIRST_NUMBER
+    while f"{local}{number}@{domain}" in used:
+        number += 1
+    return f"{local}{number}@{domain}"
 
 
 class UTFPRAuthService:
@@ -39,6 +95,8 @@ class UTFPRAuthService:
         gera novo token (o envio do e-mail fica a cargo de quem chama).
         """
         existing = UserProfile.objects.filter(phone_number=phone_number).first()
+        if is_student_test_alias(email):
+            email = _allocate_test_email(existing)
         normalized_email = email.lower() if email else None
         existing_email = existing.email.lower() if existing and existing.email else None
 

@@ -190,6 +190,10 @@ FEEDBACK_FORM_URL = env("FEEDBACK_FORM_URL", default="")
 STUDENT_TEST_EMAILS = frozenset(
     e.strip().lower() for e in env.list("STUDENT_TEST_EMAILS", default=[]) if e.strip()
 )
+# E-mail de teste único (ex.: iterbot.teste@alunos.utfpr.edu.br): quem o digita
+# ganha do bot uma conta numerada só sua (iterbot.teste100@..., 101, ...), sem
+# precisar escolher número. Vazio = desligado.
+STUDENT_TEST_ALIAS = env.str("STUDENT_TEST_ALIAS", default="").strip().lower()
 
 # Resumo semanal em massa — ritmo conservador para não parecer spam ao WhatsApp
 # (intervalo aleatório entre mensagens, lote máximo por execução e pausa entre

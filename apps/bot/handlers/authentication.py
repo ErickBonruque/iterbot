@@ -193,15 +193,17 @@ class AuthenticationHandler(BaseHandler):
                     next_state=STATE_IDLE,
                     clear_flow_data=True,
                 )
+                # O e-mail gravado pode diferir do digitado: o e-mail de teste
+                # único vira uma conta numerada (iterbot.teste100@...).
                 message = (
                     BOT_MESSAGES.auth.login_test_account
-                    if is_student_test_email(email)
+                    if is_student_test_email(linked_user.email)
                     else BOT_MESSAGES.auth.login_welcome_back
                 )
                 self.send_msg(
                     user,
                     chat_id,
-                    self.resolve_message(message.key, message.text, email=email),
+                    self.resolve_message(message.key, message.text, email=linked_user.email),
                 )
                 logger.info("user_relogged_in", user_id=linked_user.id)
                 return True

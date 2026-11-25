@@ -54,6 +54,22 @@ STUDENT_TEST_EMAILS=iterbot.teste01@alunos.utfpr.edu.br,iterbot.teste02@alunos.u
 dc up -d backend celery_worker   # recria com o .env novo (restart não relê o env_file)
 ```
 
+### E-mail de teste único (alunos)
+
+Para muitos testadores (ex.: uma turma), em vez de cada um escolher um número:
+
+```bash
+STUDENT_TEST_ALIAS=iterbot.teste@alunos.utfpr.edu.br
+```
+
+Todos digitam esse mesmo e-mail e o bot dá a cada número de WhatsApp uma conta
+própria, `iterbot.teste100@…`, `iterbot.teste101@…` e assim por diante, mostrada na
+mensagem "Conta de teste". O mesmo celular volta sempre à mesma conta. As contas
+numeradas valem como teste sem precisar listá-las em `STUDENT_TEST_EMAILS`.
+
+Na avaliação com usuários, `teste01`–`05` (em `STUDENT_TEST_EMAILS`) ficam para os
+gestores, um por pessoa, combinado antes; os alunos usam o e-mail único.
+
 - **Um e-mail por testador**: o e-mail fica preso ao número de WhatsApp que o
   usou. Se outra pessoa digitar o mesmo, o bot responde que ele já está vinculado
   a outro número e pede outro.
@@ -64,7 +80,7 @@ dc up -d backend celery_worker   # recria com o .env novo (restart não relê o 
 
 ```bash
 # Desliga os e-mails fictícios
-sed -i 's/^STUDENT_TEST_EMAILS=.*/STUDENT_TEST_EMAILS=/' .env
+sed -i 's/^STUDENT_TEST_EMAILS=.*/STUDENT_TEST_EMAILS=/; s/^STUDENT_TEST_ALIAS=.*/STUDENT_TEST_ALIAS=/' .env
 dc up -d backend celery_worker
 
 # Apaga os perfis dos testadores (leva junto conversas e candidaturas deles)

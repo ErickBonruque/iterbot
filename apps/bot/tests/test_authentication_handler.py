@@ -159,6 +159,21 @@ class AuthenticationHandlerLoginEmailTests(TestCase):
         sent_text = self.waha_client.send_message.call_args[0][1]
         self.assertIn("Conta de teste", sent_text)
 
+    @override_settings(STUDENT_TEST_ALIAS="iterbot.teste@alunos.utfpr.edu.br")
+    def test_test_alias_shows_the_account_the_bot_assigned(self):
+        chat_id = "5511777777772@c.us"
+        user = self._user_in_state(chat_id, "login_step_email", {"temp_ra": "a0000001"})
+
+        self.service.process_message(chat_id, "iterbot.teste@alunos.utfpr.edu.br", from_me=False)
+
+        user.refresh_from_db()
+        self.assertEqual(user.email, "iterbot.teste100@alunos.utfpr.edu.br")
+        self.assertTrue(user.is_authenticated_utfpr)
+        self.dispatcher.dispatch_confirmation_email.assert_not_called()
+        sent_text = self.waha_client.send_message.call_args[0][1]
+        self.assertIn("Conta de teste", sent_text)
+        self.assertIn("iterbot.teste100@alunos.utfpr.edu.br", sent_text)
+
     def test_email_already_linked_to_other_number_asks_another(self):
         UserProfile.objects.create(
             phone_number="5511000000000@c.us", email="aluno@alunos.utfpr.edu.br"

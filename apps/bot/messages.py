@@ -92,8 +92,9 @@ class AuthMessages:
     )
     login_test_account: MessageTemplate = MessageTemplate(
         "auth.login_test_account",
-        "✅ *Conta de teste*\n\nO e-mail `{email}` é de teste: o cadastro foi aceito sem o "
-        "link de confirmação (um aluno de verdade recebe o link no e-mail @alunos).\n\n"
+        "✅ *Conta de teste*\n\nVocê entrou com a conta de teste `{email}`: o cadastro foi "
+        "aceito sem o link de confirmação (um aluno de verdade recebe o link no e-mail "
+        "@alunos).\n\n"
         "Digite *menu* para ver as opções disponíveis.",
     )
 

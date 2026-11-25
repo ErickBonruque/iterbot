@@ -45,6 +45,48 @@ class LinkUserTests(TestCase):
         self.assertEqual(user.email, "iterbot.teste01@alunos.utfpr.edu.br")
         self.assertEqual(self.dispatcher.calls, [])
 
+    @override_settings(STUDENT_TEST_ALIAS="iterbot.teste@alunos.utfpr.edu.br")
+    def test_test_alias_gives_each_number_its_own_account(self):
+        first = self.service.link_user(self.phone, "a0000001", "IterBot.Teste@alunos.utfpr.edu.br")
+        second = self.service.link_user(
+            "5500000000001@c.us", "a0000001", "iterbot.teste@alunos.utfpr.edu.br"
+        )
+
+        self.assertEqual(first.email, "iterbot.teste100@alunos.utfpr.edu.br")
+        self.assertEqual(second.email, "iterbot.teste101@alunos.utfpr.edu.br")
+        for user in (first, second):
+            self.assertTrue(user.email_verified)
+            self.assertTrue(user.is_authenticated_utfpr)
+        self.assertEqual(self.dispatcher.calls, [])
+
+    @override_settings(STUDENT_TEST_ALIAS="iterbot.teste@alunos.utfpr.edu.br")
+    def test_test_alias_same_number_keeps_its_account(self):
+        self.service.link_user(self.phone, "a0000001", "iterbot.teste@alunos.utfpr.edu.br")
+        self.service.logout(self.phone)
+
+        again = self.service.link_user(self.phone, "a0000001", "iterbot.teste@alunos.utfpr.edu.br")
+
+        self.assertEqual(again.email, "iterbot.teste100@alunos.utfpr.edu.br")
+        self.assertTrue(again.is_authenticated_utfpr)
+        self.assertEqual(UserProfile.objects.filter(email__startswith="iterbot.teste").count(), 1)
+
+    @override_settings(STUDENT_TEST_ALIAS="iterbot.teste@alunos.utfpr.edu.br")
+    def test_test_alias_skips_accounts_already_taken(self):
+        UserProfile.objects.create(
+            phone_number="5500000000002@c.us", email="iterbot.teste100@alunos.utfpr.edu.br"
+        )
+
+        user = self.service.link_user(self.phone, "a0000001", "iterbot.teste@alunos.utfpr.edu.br")
+
+        self.assertEqual(user.email, "iterbot.teste101@alunos.utfpr.edu.br")
+
+    def test_test_alias_disabled_is_an_ordinary_email(self):
+        user = self.service.link_user(self.phone, "a0000001", "iterbot.teste@alunos.utfpr.edu.br")
+
+        self.assertEqual(user.email, "iterbot.teste@alunos.utfpr.edu.br")
+        self.assertFalse(user.email_verified)
+        self.assertIsNotNone(user.email_confirmation_token)
+
     def test_email_of_another_number_raises_instead_of_integrity_error(self):
         self.service.link_user("5500000000000@c.us", "a1111111", self.email)
 
