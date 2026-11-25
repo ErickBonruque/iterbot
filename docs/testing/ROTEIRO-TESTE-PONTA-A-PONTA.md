@@ -54,7 +54,7 @@ Quem executa precisa de: um celular com WhatsApp (o "aluno"), acesso a uma caixa
 | 2.17 | `confirmar` | "🎉 Candidatura enviada!" |
 | 2.18 | `3` → mesma vaga → `candidatar` | "✅ Você já se candidatou a esta vaga." |
 | 2.19 | `parar` / depois `retomar` | "🔕 ... não vai mais receber o resumo semanal" / "🔔 ... voltará a receber" |
-| 2.20 | `4` (Sair) e depois `1` → mesmo RA | Entra direto ("Bem-vindo de volta"), sem pedir e-mail |
+| 2.20 | `4` (Sair) e depois `1` → mesmo RA → mesmo e-mail | Entra direto ("Bem-vindo de volta"), sem enviar novo link |
 | 2.21 | `opinião` | "💬 Sua opinião sobre o IterBot" com o link do formulário |
 
 ## 3. Empresa recebe a candidatura

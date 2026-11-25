@@ -99,16 +99,19 @@ class UTFPRAuthService:
             email = _allocate_test_email(existing)
         normalized_email = email.lower() if email else None
         existing_email = existing.email.lower() if existing and existing.email else None
+        normalized_ra = ra.strip().lower()
+        existing_ra = existing.ra.strip().lower() if existing and existing.ra else None
 
-        already_verified_same_email = (
+        already_verified_same_account = (
             existing is not None
             and existing.email_verified
             and normalized_email is not None
             and existing_email == normalized_email
+            and (existing_ra is None or existing_ra == normalized_ra)
         )
 
-        if already_verified_same_email:
-            existing.ra = ra
+        if already_verified_same_account:
+            existing.ra = normalized_ra
             existing.is_authenticated_utfpr = True
             existing.save(update_fields=["ra", "is_authenticated_utfpr", "updated_at"])
             logger.info("user_relogged_in_without_email_verification", user_id=existing.id)

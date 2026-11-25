@@ -135,6 +135,20 @@ class LinkUserTests(TestCase):
         self.assertFalse(result.email_verified)
         self.assertEqual(result.email, new_email)
 
+    def test_relogin_with_different_ra_triggers_new_verification(self):
+        user = self.service.link_user(self.phone, "a2587246", self.email)
+        user.is_authenticated_utfpr = True
+        user.email_verified = True
+        user.save()
+
+        result = self.service.link_user(self.phone, "a0000001", self.email)
+
+        self.assertIsNotNone(result)
+        self.assertFalse(result.is_authenticated_utfpr)
+        self.assertFalse(result.email_verified)
+        self.assertEqual(result.ra, "a0000001")
+        self.assertIsNotNone(result.email_confirmation_token)
+
     def test_service_has_no_password_authentication(self):
         """Não existe validação de senha do portal: a prova é o link no e-mail."""
         self.assertFalse(hasattr(self.service, "authenticate"))

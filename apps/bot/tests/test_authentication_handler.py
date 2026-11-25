@@ -76,11 +76,11 @@ class AuthenticationHandlerLoginStepRaTests(TestCase):
         self.assertIn("e-mail institucional", sent_texts[-1].lower())
         self.assertFalse(any("senha" in t.lower() for t in sent_texts))
 
-    def test_verified_user_relogs_at_ra_step_without_email(self):
-        """Re-login: perfil com e-mail já verificado é autenticado logo após o RA.
+    def test_verified_user_still_asked_for_email_after_ra(self):
+        """Mesmo com e-mail verificado antes, o bot pede o e-mail após o RA.
 
-        Regressão do bug em que, após logout, o bot pedia o e-mail de novo
-        mesmo com o perfil já confirmado.
+        Evita autenticar só pelo número do WhatsApp (sem confirmar o e-mail nem
+        conferir se o RA bate) e permite trocar de e-mail ou usar conta de teste.
         """
         chat_id = "5511666666666@c.us"
         user = UserProfile.objects.create(
@@ -94,13 +94,15 @@ class AuthenticationHandlerLoginStepRaTests(TestCase):
         state.current_action = "login_step_ra"
         state.save(update_fields=["current_action", "updated_at"])
 
-        self.service.process_message(chat_id, "a1234567", from_me=False)
+        self.service.process_message(chat_id, "a0000001", from_me=False)
 
         user.refresh_from_db()
-        self.assertTrue(user.is_authenticated_utfpr)
-        self.assertIsNone(user.conversation_state.current_action)
+        self.assertFalse(user.is_authenticated_utfpr)
+        self.assertEqual(user.ra, "a1234567")
+        self.assertEqual(user.conversation_state.current_action, "login_step_email")
+        self.assertEqual(user.conversation_state.flow_data.get("temp_ra"), "a0000001")
         sent_texts = [c.args[1] for c in self.waha_client.send_message.call_args_list]
-        self.assertFalse(any("e-mail institucional" in t.lower() for t in sent_texts))
+        self.assertIn("e-mail institucional", sent_texts[-1].lower())
 
     def test_ra_too_short_keeps_login_step_ra(self):
         """RA com menos de 5 caracteres deve manter current_action como login_step_ra."""
@@ -173,6 +175,74 @@ class AuthenticationHandlerLoginEmailTests(TestCase):
         sent_text = self.waha_client.send_message.call_args[0][1]
         self.assertIn("Conta de teste", sent_text)
         self.assertIn("iterbot.teste100@alunos.utfpr.edu.br", sent_text)
+
+    def test_relogin_with_same_ra_and_verified_email_authenticates_directly(self):
+        chat_id = "5511777777773@c.us"
+        user = UserProfile.objects.create(
+            phone_number=chat_id,
+            ra="a1234567",
+            email="aluno@alunos.utfpr.edu.br",
+            email_verified=True,
+            is_authenticated_utfpr=False,
+        )
+        state, _ = ConversationState.objects.get_or_create(user=user)
+        state.current_action = "login_step_email"
+        state.flow_data = {"temp_ra": "a1234567"}
+        state.save(update_fields=["current_action", "flow_data", "updated_at"])
+
+        self.service.process_message(chat_id, "aluno@alunos.utfpr.edu.br", from_me=False)
+
+        user.refresh_from_db()
+        self.assertTrue(user.is_authenticated_utfpr)
+        self.assertIsNone(user.conversation_state.current_action)
+        self.dispatcher.dispatch_confirmation_email.assert_not_called()
+        sent_text = self.waha_client.send_message.call_args[0][1]
+        self.assertIn("Bem-vindo de volta", sent_text)
+
+    def test_relogin_with_different_ra_requires_new_confirmation(self):
+        chat_id = "5511777777774@c.us"
+        user = UserProfile.objects.create(
+            phone_number=chat_id,
+            ra="a2587246",
+            email="aluno@alunos.utfpr.edu.br",
+            email_verified=True,
+            is_authenticated_utfpr=False,
+        )
+        state, _ = ConversationState.objects.get_or_create(user=user)
+        state.current_action = "login_step_email"
+        state.flow_data = {"temp_ra": "a0000001"}
+        state.save(update_fields=["current_action", "flow_data", "updated_at"])
+
+        self.service.process_message(chat_id, "aluno@alunos.utfpr.edu.br", from_me=False)
+
+        user.refresh_from_db()
+        self.assertFalse(user.is_authenticated_utfpr)
+        self.assertFalse(user.email_verified)
+        self.assertEqual(user.conversation_state.current_action, "login_step_waiting_confirmation")
+        self.dispatcher.dispatch_confirmation_email.assert_called_once_with(user.id)
+
+    @override_settings(STUDENT_TEST_ALIAS="iterbot.teste@alunos.utfpr.edu.br")
+    def test_verified_user_can_switch_to_test_alias_after_logout(self):
+        chat_id = "5511777777775@c.us"
+        user = UserProfile.objects.create(
+            phone_number=chat_id,
+            ra="a2587246",
+            email="aluno@alunos.utfpr.edu.br",
+            email_verified=True,
+            is_authenticated_utfpr=False,
+        )
+        state, _ = ConversationState.objects.get_or_create(user=user)
+        state.current_action = "login_step_ra"
+        state.save(update_fields=["current_action", "updated_at"])
+
+        self.service.process_message(chat_id, "a0000001", from_me=False)
+        self.service.process_message(chat_id, "iterbot.teste@alunos.utfpr.edu.br", from_me=False)
+
+        user.refresh_from_db()
+        self.assertEqual(user.ra, "a0000001")
+        self.assertEqual(user.email, "iterbot.teste100@alunos.utfpr.edu.br")
+        self.assertTrue(user.is_authenticated_utfpr)
+        self.dispatcher.dispatch_confirmation_email.assert_not_called()
 
     def test_email_already_linked_to_other_number_asks_another(self):
         UserProfile.objects.create(
