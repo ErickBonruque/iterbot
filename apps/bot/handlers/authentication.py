@@ -1,7 +1,6 @@
 """Authentication handler for login/logout flows."""
 
 import structlog
-from django.core.exceptions import ValidationError
 
 from apps.bot.messages import BOT_MESSAGES
 from apps.bot.models import ConversationState
@@ -16,7 +15,7 @@ from apps.bot.state_machine import (
 )
 from apps.users.models import UserProfile
 from apps.users.services import EmailEmUsoError, is_student_test_email
-from apps.users.validators import validate_utfpr_email
+from apps.users.validators import extract_email, is_utfpr_email, normalize_ra
 from infra.waha.protocols import Authenticator, EmailConfirmationDispatcher, MessageSender
 
 from .base import BaseHandler
@@ -74,17 +73,14 @@ class AuthenticationHandler(BaseHandler):
         )
 
     def handle_login_ra(self, user: UserProfile, chat_id: str, text: str) -> None:
-        ra = text.strip().lower()
-
-        if len(ra) < 5:
-            self.send_msg(
-                user,
-                chat_id,
-                self.resolve_message(
-                    BOT_MESSAGES.auth.login_ra_too_short.key,
-                    BOT_MESSAGES.auth.login_ra_too_short.text,
-                ),
+        ra = normalize_ra(text)
+        if ra is None:
+            message = (
+                BOT_MESSAGES.auth.login_ra_is_email
+                if "@" in text
+                else BOT_MESSAGES.auth.login_ra_invalid
             )
+            self.send_msg(user, chat_id, self.resolve_message(message.key, message.text))
             return
 
         conversation_state = self._get_conversation_state(user)
@@ -105,22 +101,8 @@ class AuthenticationHandler(BaseHandler):
         )
 
     def handle_login_email(self, user: UserProfile, chat_id: str, text: str) -> bool:
-        email = text.strip().lower()
-
-        if len(email) < 10:
-            self.send_msg(
-                user,
-                chat_id,
-                self.resolve_message(
-                    BOT_MESSAGES.auth.login_email_too_short.key,
-                    BOT_MESSAGES.auth.login_email_too_short.text,
-                ),
-            )
-            return True
-
-        try:
-            validate_utfpr_email(email)
-        except ValidationError:
+        email = extract_email(text)
+        if email is None or not is_utfpr_email(email):
             self.send_msg(
                 user,
                 chat_id,
@@ -132,9 +114,27 @@ class AuthenticationHandler(BaseHandler):
             return True
 
         conversation_state = self._get_conversation_state(user)
-        ra = conversation_state.flow_data.get("temp_ra")
+        stored_ra = conversation_state.flow_data.get("temp_ra")
+        ra = normalize_ra(stored_ra)
 
-        if not ra:
+        if stored_ra and ra is None:
+            # Conversa parada com um RA aceito antes da validação de formato.
+            apply_state_transition(
+                conversation_state=conversation_state,
+                next_state=STATE_LOGIN_STEP_RA,
+                clear_flow_data=True,
+            )
+            self.send_msg(
+                user,
+                chat_id,
+                self.resolve_message(
+                    BOT_MESSAGES.auth.login_ra_invalid.key,
+                    BOT_MESSAGES.auth.login_ra_invalid.text,
+                ),
+            )
+            return True
+
+        if ra is None:
             self.send_msg(
                 user,
                 chat_id,
@@ -235,6 +235,10 @@ class AuthenticationHandler(BaseHandler):
                     ),
                 )
             return True
+
+        if extract_email(text) is not None:
+            # Errou o e-mail no passo anterior: aceita o certo sem recomeçar.
+            return self.handle_login_email(user, chat_id, text)
 
         self.send_msg(
             user,

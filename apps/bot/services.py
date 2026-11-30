@@ -1,5 +1,6 @@
 """Refactored bot service using handler pattern and separation of concerns."""
 
+import re
 import time
 from typing import ClassVar
 
@@ -49,6 +50,22 @@ SENSITIVE_INPUT_STATES = frozenset({STATE_COMPANY_LOGIN_PASSWORD})
 SENSITIVE_INPUT_PLACEHOLDER = "[conteúdo sensível omitido]"
 
 
+_KEYCAP = re.compile(r"[\ufe0f\u20e3]")
+_NUMBERED_OPTION = re.compile(r"\W*(?:op[cç][aã]o\s*)?(\d{1,2})\W*", re.IGNORECASE)
+
+
+def normalize_menu_input(text: str) -> str:
+    """Lê "1️⃣", "1.", "*1*" e "opção 1" como "1", e "Cancelar!" como "cancelar".
+
+    Só vale para roteamento: textos livres (mini-perfil, senha da empresa) seguem
+    pelo texto original.
+    """
+    plain = _KEYCAP.sub("", text).strip()
+    if match := _NUMBERED_OPTION.fullmatch(plain):
+        return match.group(1)
+    return plain.strip(" .!?*") or plain
+
+
 class BotService:
     """Orchestrates bot conversation flow using specialized handlers."""
 
@@ -91,7 +108,7 @@ class BotService:
             return
 
         raw_text = message.strip()
-        text = raw_text.lower()
+        text = normalize_menu_input(raw_text.lower())
         start = time.time()
 
         try:
@@ -158,12 +175,12 @@ class BotService:
     ) -> None:
         # Portão LGPD: nada acontece antes do aceite do texto de privacidade.
         if self.privacy_handler.needs_consent(user):
-            outcome = self.privacy_handler.process(user, chat_id, raw_text or text)
+            outcome = self.privacy_handler.process(user, chat_id, text)
             if outcome is ConsentOutcome.ACCEPTED:
                 self.menu_handler.send_menu(user, chat_id)
             return
 
-        if text in self._GREETINGS:
+        if self._is_greeting(text, conversation_state):
             self._reset_state(user)
             self.menu_handler.send_menu(user, chat_id)
         elif text in self._ALIAS_WEEKLY_REVIEW:
@@ -190,6 +207,15 @@ class BotService:
             pass
         else:
             self._handle_main_menu_command(user, chat_id, text)
+
+    def _is_greeting(self, text: str, conversation_state: ConversationState) -> bool:
+        """Saudação isolada ("Oi!") ou, fora de um fluxo, no começo da frase."""
+        words = " ".join(re.sub(r"[^\w\s]", " ", text).split())
+        if words in self._GREETINGS:
+            return True
+        if has_active_flow(conversation_state.current_action):
+            return False
+        return any(words.startswith(f"{greeting} ") for greeting in self._GREETINGS)
 
     # palavra → opt_out ("parar" desliga o resumo semanal, "retomar" religa)
     _ALIAS_WEEKLY_REVIEW: ClassVar[dict[str, bool]] = {
@@ -405,7 +431,9 @@ class BotService:
             self.job_handler,
             self.local_jobs_handler,
         ):
-            if handler.handle(user, chat_id, text):
+            # Senha da empresa diferencia maiúsculas: vai o texto como foi digitado.
+            typed = (raw_text or text) if handler is self.company_auth_handler else text
+            if handler.handle(user, chat_id, typed):
                 return True
 
         # ApplicationHandler recebe o texto original (sem lower) para preservar

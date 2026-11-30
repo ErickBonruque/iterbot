@@ -73,7 +73,7 @@ gestores, um por pessoa, combinado antes; os alunos usam o e-mail único.
 - **Um e-mail por testador**: o e-mail fica preso ao número de WhatsApp que o
   usou. Se outra pessoa digitar o mesmo, o bot responde que ele já está vinculado
   a outro número e pede outro.
-- O RA pode ser qualquer texto com 5+ caracteres (ex.: `a0000001`).
+- O RA precisa ter o formato da UTFPR: `a` e 7 números (ex.: `a0000001`); pode ser fictício.
 - Cada número passa primeiro pelo texto de privacidade (LGPD), como um aluno real.
 
 ## 3. Depois do teste

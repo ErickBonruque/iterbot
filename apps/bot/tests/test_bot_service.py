@@ -54,11 +54,11 @@ class BotServiceFlowTests(TestCase):
         user = UserProfile.objects.get(phone_number=chat_id)
         self.assertEqual(user.conversation_state.current_action, "login_step_ra")
 
-        self.service.process_message(chat_id, "ra123", from_me=False)
+        self.service.process_message(chat_id, "a1234567", from_me=False)
 
         user.refresh_from_db()
         self.assertEqual(user.conversation_state.current_action, "login_step_email")
-        self.assertEqual(user.conversation_state.flow_data.get("temp_ra"), "ra123")
+        self.assertEqual(user.conversation_state.flow_data.get("temp_ra"), "a1234567")
 
     def test_course_and_term_selection_drives_job_search(self):
         course = Course.objects.create(name="Engenharia", is_active=True)

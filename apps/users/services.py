@@ -4,9 +4,11 @@ from datetime import timedelta
 
 import structlog
 from django.conf import settings
+from django.db.models import Q
 from django.utils import timezone
 
 from apps.users.models import UserProfile
+from apps.users.validators import normalize_ra
 from infra.waha.protocols import EmailConfirmationDispatcher
 
 logger = structlog.get_logger(__name__)
@@ -57,6 +59,15 @@ def is_student_test_email(email: str | None) -> bool:
     return re.fullmatch(rf"{re.escape(local)}\d+@{re.escape(domain)}", normalized) is not None
 
 
+def student_test_email_q() -> Q:
+    """Filtro de ``UserProfile`` equivalente a ``is_student_test_email``."""
+    query = Q(email__in=settings.STUDENT_TEST_EMAILS)
+    if (parts := _test_alias_parts()) is not None:
+        local, domain = parts
+        query |= Q(email__iregex=rf"^{re.escape(local)}[0-9]+@{re.escape(domain)}$")
+    return query
+
+
 def _allocate_test_email(existing: UserProfile | None) -> str:
     """Conta numerada para quem digitou o e-mail de teste único.
 
@@ -99,8 +110,15 @@ class UTFPRAuthService:
             email = _allocate_test_email(existing)
         normalized_email = email.lower() if email else None
         existing_email = existing.email.lower() if existing and existing.email else None
-        normalized_ra = ra.strip().lower()
-        existing_ra = existing.ra.strip().lower() if existing and existing.ra else None
+        normalized_ra = normalize_ra(ra)
+        if normalized_ra is None:
+            raise ValueError("RA fora do formato a1234567")
+        # RA gravado antes da validação pode estar como "ra: a1234567".
+        existing_ra = (
+            normalize_ra(existing.ra) or existing.ra.strip().lower()
+            if existing and existing.ra
+            else None
+        )
 
         already_verified_same_account = (
             existing is not None
@@ -131,7 +149,7 @@ class UTFPRAuthService:
             user, _created = UserProfile.objects.update_or_create(
                 phone_number=phone_number,
                 defaults={
-                    "ra": ra,
+                    "ra": normalized_ra,
                     "email": normalized_email,
                     "is_authenticated_utfpr": True,
                     "email_verified": True,
@@ -146,7 +164,7 @@ class UTFPRAuthService:
         user, _created = UserProfile.objects.update_or_create(
             phone_number=phone_number,
             defaults={
-                "ra": ra,
+                "ra": normalized_ra,
                 "email": email,
                 "is_authenticated_utfpr": False,
                 "email_verified": False,

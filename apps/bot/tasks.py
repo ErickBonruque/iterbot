@@ -4,6 +4,7 @@ from typing import TYPE_CHECKING
 
 import structlog
 from celery import shared_task
+from django.db import DataError, IntegrityError
 
 if TYPE_CHECKING:
     from infra.waha.protocols import MessageSender
@@ -64,7 +65,22 @@ def process_webhook_message(self, chat_id: str, body: str) -> dict:
         )
         if client.sent_any:
             return {"status": "failed", "chat_id": chat_id, "retried": False}
+        # Dado que o banco recusa vai ser recusado de novo: repetir só deixa a
+        # pessoa esperando. Nesse caso, e quando as tentativas acabam, avisa.
+        if isinstance(exc, DataError | IntegrityError) or self.request.retries >= self.max_retries:
+            _send_processing_error(client, chat_id)
+            return {"status": "failed", "chat_id": chat_id, "retried": False}
         raise self.retry(exc=exc) from exc
+
+
+def _send_processing_error(client: "MessageSender", chat_id: str) -> None:
+    """Última resposta possível: ninguém fica falando com um bot mudo."""
+    from apps.bot.messages import BOT_MESSAGES
+
+    try:
+        client.send_message(chat_id, BOT_MESSAGES.system.processing_error.text)
+    except Exception:
+        logger.error("processing_error_reply_failed", chat_id=chat_id, exc_info=True)
 
 
 @shared_task(bind=True, max_retries=0)

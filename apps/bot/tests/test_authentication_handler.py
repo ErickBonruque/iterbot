@@ -284,3 +284,112 @@ class AuthenticationHandlerLoginEmailTests(TestCase):
         user.refresh_from_db()
         self.assertEqual(user.conversation_state.current_action, "login_step_waiting_confirmation")
         self.dispatcher.dispatch_confirmation_email.assert_called_once_with(user.id)
+
+    def _last_sent(self) -> str:
+        return self.waha_client.send_message.call_args[0][1]
+
+    def test_email_typed_in_the_ra_step_is_refused_with_explanation(self):
+        """Caso real de 30/11/2026: o e-mail virava RA e o cadastro travava mudo."""
+        user = self._user_in_state("5511900000001@c.us", "login_step_ra", {})
+
+        self.service.process_message(
+            user.phone_number, "a0000001@alunos.utfpr.edu.br", from_me=False
+        )
+
+        user.refresh_from_db()
+        self.assertEqual(user.conversation_state.current_action, "login_step_ra")
+        self.assertNotIn("temp_ra", user.conversation_state.flow_data)
+        self.assertIn("parece um e-mail", self._last_sent())
+
+    def test_text_that_is_not_an_ra_is_refused(self):
+        user = self._user_in_state("5511900000002@c.us", "login_step_ra", {})
+        for typed in ("joao da silva", "12345", "a123456789"):
+            self.service.process_message(user.phone_number, typed, from_me=False)
+            user.refresh_from_db()
+            self.assertEqual(user.conversation_state.current_action, "login_step_ra")
+            self.assertIn("não parece um RA", self._last_sent())
+
+    def test_ra_is_stored_in_canonical_form(self):
+        user = self._user_in_state("5511900000003@c.us", "login_step_ra", {})
+        self.service.process_message(user.phone_number, "RA: A2576864", from_me=False)
+        user.refresh_from_db()
+        self.assertEqual(user.conversation_state.flow_data["temp_ra"], "a2576864")
+
+    def test_conversation_stuck_with_bad_ra_goes_back_to_ra_step(self):
+        """Quem já estava parado com um RA inválido guardado volta a conseguir andar."""
+        user = self._user_in_state(
+            "5511900000004@c.us", "login_step_email", {"temp_ra": "a0000001@alunos.utfpr.edu.br"}
+        )
+
+        self.service.process_message(
+            user.phone_number, "iterbot.teste@alunos.utfpr.edu.br", from_me=False
+        )
+
+        user.refresh_from_db()
+        self.assertEqual(user.conversation_state.current_action, "login_step_ra")
+        self.assertIn("não parece um RA", self._last_sent())
+
+    def test_email_is_extracted_from_the_message(self):
+        user = self._user_in_state(
+            "5511900000005@c.us", "login_step_email", {"temp_ra": "a1234567"}
+        )
+        self.service.process_message(
+            user.phone_number, "Meu e-mail: aluno@alunos.utfpr.edu.br", from_me=False
+        )
+        user.refresh_from_db()
+        self.assertEqual(user.email, "aluno@alunos.utfpr.edu.br")
+
+    def test_ra_typed_in_the_email_step_is_refused(self):
+        user = self._user_in_state(
+            "5511900000006@c.us", "login_step_email", {"temp_ra": "a1234567"}
+        )
+        for typed in ("a1234567", "fulano@gmail.com", "fulano@", "@alunos.utfpr.edu.br"):
+            self.service.process_message(user.phone_number, typed, from_me=False)
+            user.refresh_from_db()
+            self.assertIsNone(user.email)
+            self.assertEqual(user.conversation_state.current_action, "login_step_email")
+
+    def test_wrong_email_can_be_corrected_while_waiting_confirmation(self):
+        user = self._user_in_state(
+            "5511900000007@c.us", "login_step_email", {"temp_ra": "a1234567"}
+        )
+        self.service.process_message(
+            user.phone_number, "iternot@alunos.utfpr.edu.br", from_me=False
+        )
+        self.service.process_message(
+            user.phone_number, "iterbot@alunos.utfpr.edu.br", from_me=False
+        )
+        user.refresh_from_db()
+        self.assertEqual(user.email, "iterbot@alunos.utfpr.edu.br")
+        self.assertEqual(user.conversation_state.current_action, "login_step_waiting_confirmation")
+        self.assertEqual(self.dispatcher.dispatch_confirmation_email.call_count, 2)
+
+
+class SloppyMenuInputTests(TestCase):
+    """Menu tolera emoji de número, pontuação e 'opção 1'."""
+
+    def setUp(self):
+        self.waha_client = MagicMock()
+        self.waha_client.settings = MagicMock(session_name="test-session")
+        self.service = BotService(waha_client=self.waha_client, email_dispatcher=MagicMock())
+
+    def test_number_variants_select_the_option(self):
+        for i, typed in enumerate(("1", "1️⃣", "1.", "1)", "*1*", "opção 1", "Opcao 1", " 1 - ")):
+            with self.subTest(typed=typed):
+                chat_id = f"55119100000{i:02d}@c.us"
+                self.service.process_message(chat_id, typed, from_me=False)
+                user = UserProfile.objects.get(phone_number=chat_id)
+                self.assertEqual(user.conversation_state.current_action, "login_step_ra")
+
+    def test_greetings_with_punctuation_open_the_menu(self):
+        for i, typed in enumerate(("Oi!", "menu.", "Olá, tudo bem?", "bom dia!!", "Menu 👍")):
+            with self.subTest(typed=typed):
+                self.service.process_message(f"55119200000{i:02d}@c.us", typed, from_me=False)
+                self.assertIn("Menu Principal", self.waha_client.send_message.call_args[0][1])
+
+    def test_ra_digits_are_not_mistaken_for_a_menu_option(self):
+        chat_id = "5511930000001@c.us"
+        self.service.process_message(chat_id, "1", from_me=False)
+        self.service.process_message(chat_id, "2576864", from_me=False)
+        user = UserProfile.objects.get(phone_number=chat_id)
+        self.assertEqual(user.conversation_state.flow_data["temp_ra"], "a2576864")

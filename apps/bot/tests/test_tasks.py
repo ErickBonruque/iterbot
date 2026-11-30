@@ -416,3 +416,37 @@ class ProcessWebhookMessageRetryTests:
                 process_webhook_message.run("5511999999999@c.us", "menu")
 
         mock_retry.assert_called_once()
+
+    @patch("infra.waha.client.WahaClient")
+    @patch("apps.bot.models.BotConfiguration")
+    @patch("apps.bot.services.BotService")
+    def test_bad_data_is_not_retried_and_user_is_told(self, mock_service, _config, mock_client):
+        from django.db import DataError
+
+        from apps.bot.tasks import process_webhook_message
+
+        mock_service.return_value.process_message.side_effect = DataError("value too long")
+
+        with patch.object(process_webhook_message, "retry") as mock_retry:
+            result = process_webhook_message.run("5511999999999@c.us", "x")
+
+        mock_retry.assert_not_called()
+        assert result["status"] == "failed"
+        chat_id, text = mock_client.return_value.send_message.call_args[0]
+        assert chat_id == "5511999999999@c.us"
+        assert "não consegui processar" in text
+
+    @patch("infra.waha.client.WahaClient")
+    @patch("apps.bot.models.BotConfiguration")
+    @patch("apps.bot.services.BotService")
+    def test_user_is_told_when_retries_run_out(self, mock_service, _config, mock_client):
+        from apps.bot.tasks import process_webhook_message
+
+        mock_service.return_value.process_message.side_effect = RuntimeError("db indisponivel")
+
+        result = process_webhook_message.apply(
+            args=["5511999999999@c.us", "x"], retries=process_webhook_message.max_retries
+        ).get()
+
+        assert result["status"] == "failed"
+        assert "Digite *menu*" in mock_client.return_value.send_message.call_args[0][1]

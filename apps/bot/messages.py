@@ -17,31 +17,36 @@ class AuthMessages:
     )
     login_prompt_ra: MessageTemplate = MessageTemplate(
         "auth.login_prompt_ra",
-        "🔐 *Cadastro UTFPR*\n\nPor favor, digite seu **RA** (ex: a1234567):\n\n_(Digite 'cancelar' para voltar)_",
+        "🔐 *Cadastro UTFPR* (1 de 2)\n\nDigite só o seu *RA*: a letra *a* e 7 números.\n"
+        "Exemplo: a1234567\n\n_(Digite 'cancelar' para voltar)_",
     )
-    login_ra_too_short: MessageTemplate = MessageTemplate(
-        "auth.login_ra_too_short",
-        "❌ RA muito curto. Tente novamente ou digite 'cancelar'.",
+    login_ra_invalid: MessageTemplate = MessageTemplate(
+        "auth.login_ra_invalid",
+        "❌ Isso não parece um RA.\n\nO RA é a letra *a* e 7 números. Exemplo: a1234567\n\n"
+        "Digite só o seu RA ou 'cancelar' para voltar.",
+    )
+    login_ra_is_email: MessageTemplate = MessageTemplate(
+        "auth.login_ra_is_email",
+        "❌ Isso parece um e-mail. Agora eu preciso só do *RA* (o e-mail vem no próximo "
+        "passo).\n\nExemplo de RA: a1234567\n\nDigite só o seu RA ou 'cancelar' para voltar.",
     )
     login_prompt_email: MessageTemplate = MessageTemplate(
         "auth.login_prompt_email",
-        "🔐 *Verificação de E-mail*\n\nPor favor, digite seu **e-mail institucional** (@alunos.utfpr.edu.br):\n\n_(Digite 'cancelar' para voltar)_",
+        "🔐 *Verificação de E-mail* (2 de 2)\n\nAgora digite seu *e-mail institucional*, terminado em "
+        "@alunos.utfpr.edu.br\n\n_(Digite 'cancelar' para voltar)_",
     )
     login_flow_error: MessageTemplate = MessageTemplate(
         "auth.login_flow_error",
         "❌ Erro de fluxo. Por favor, comece novamente.",
     )
-    login_email_too_short: MessageTemplate = MessageTemplate(
-        "auth.login_email_too_short",
-        "❌ E-mail muito curto. Digite seu e-mail completo (@alunos.utfpr.edu.br).",
-    )
     login_email_invalid: MessageTemplate = MessageTemplate(
         "auth.login_email_invalid",
-        "❌ E-mail inválido. Use apenas endereços @alunos.utfpr.edu.br.\n\nDigite 'cancelar' para voltar ao menu.",
+        "❌ Esse e-mail não vale. Digite o endereço completo, terminado em @alunos.utfpr.edu.br.\n"
+        "Exemplo: nome@alunos.utfpr.edu.br\n\nDigite 'cancelar' para voltar ao menu.",
     )
     login_waiting_confirmation: MessageTemplate = MessageTemplate(
         "auth.login_waiting_confirmation",
-        "📧 *Confirmação de E-mail*\n\nEnviamos um link de confirmação para:\n`{email}`\n\nClique no link para confirmar seu e-mail.\nO link expira em 24 horas.\n\nApós confirmar, você terá acesso ao bot.\n\nDigite 'reenviar' se não recebeu o email.",
+        "📧 *Confirmação de E-mail*\n\nEnviamos um link de confirmação para:\n`{email}`\n\nClique no link para confirmar seu e-mail.\nO link expira em 24 horas.\n\nApós confirmar, você terá acesso ao bot.\n\nNão recebeu? Digite 'reenviar'.\nE-mail errado? Digite o e-mail certo.",
     )
     login_resend_success: MessageTemplate = MessageTemplate(
         "auth.login_resend_success",
@@ -53,7 +58,7 @@ class AuthMessages:
     )
     login_waiting_status: MessageTemplate = MessageTemplate(
         "auth.login_waiting_status",
-        "⏳ Aguardando confirmação de e-mail...\n\nClique no link enviado para seu email ou digite 'reenviar' para receber novamente.\n\nDigite 'menu' para voltar ao início.",
+        "⏳ Aguardando confirmação de e-mail...\n\nClique no link enviado para seu e-mail ou digite 'reenviar' para receber novamente.\n\nE-mail errado? Digite o e-mail certo.\n\nDigite 'menu' para voltar ao início.",
     )
     logout_success: MessageTemplate = MessageTemplate(
         "auth.logout_success",
@@ -412,6 +417,11 @@ class SystemMessages:
     webhook_error: MessageTemplate = MessageTemplate(
         "system.webhook_error",
         "Erro",
+    )
+    processing_error: MessageTemplate = MessageTemplate(
+        "system.processing_error",
+        "⚠️ Tive um problema e não consegui processar sua mensagem.\n\n"
+        "Digite *menu* para recomeçar.",
     )
     method_not_allowed: MessageTemplate = MessageTemplate(
         "system.method_not_allowed",

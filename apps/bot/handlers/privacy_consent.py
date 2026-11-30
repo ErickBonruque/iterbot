@@ -36,8 +36,8 @@ def _normalize(text: str) -> str:
     return plain.strip(" .!?,;")
 
 
-_ACCEPT = frozenset({"1", "1️⃣", "aceito", "aceitar", "sim", "concordo", "eu aceito"})
-_DECLINE = frozenset({"2", "2️⃣", "nao aceito", "nao", "recuso", "nao concordo"})
+_ACCEPT = frozenset({"1", "aceito", "aceitar", "sim", "concordo", "eu aceito"})
+_DECLINE = frozenset({"2", "nao aceito", "nao", "recuso", "nao concordo"})
 
 
 class PrivacyConsentHandler(BaseHandler):
