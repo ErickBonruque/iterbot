@@ -37,9 +37,9 @@
             <p class="ind-apoio">{{ alunos_novos }} novo{{ alunos_novos|pluralize }} no período</p>
         </div>
         <div class="cv-admin-metric-card">
-            <p class="cv-admin-metric-label">Usaram no período</p>
+            <p class="cv-admin-metric-label">Alunos ativos</p>
             <p class="cv-admin-metric-value">{{ alunos_ativos }}</p>
-            <p class="ind-apoio">{% if alunos_ativos_pct is not None %}{{ alunos_ativos_pct|floatformat:0 }}% dos alunos cadastrados{% else %}sem cadastrados ainda{% endif %}</p>
+            <p class="ind-apoio">{% if alunos_ativos_pct is not None %}{{ alunos_ativos_pct|floatformat:0 }}% dos cadastrados usaram no período{% else %}sem cadastrados ainda{% endif %}</p>
         </div>
         <div class="cv-admin-metric-card">
             <p class="cv-admin-metric-label">Consultas a vagas</p>
@@ -105,7 +105,7 @@
         <p class="ind-nota">{{ vagas_regionais }} na região e {{ vagas_remotas }} remota{{ vagas_remotas|pluralize }}, já filtradas por curso. Coleta automática todo dia às 7h.</p>
         <div class="ind-grade">
             <div><h3>Quem mais oferece</h3>{% include "admin/iterbot/_barras.html" with linhas=vagas_empresa %}</div>
-            <div><h3>Onde estão</h3>{% include "admin/iterbot/_barras.html" with linhas=vagas_local %}</div>
+            <div><h3>Cidade da vaga</h3>{% include "admin/iterbot/_barras.html" with linhas=vagas_local %}</div>
             <div><h3>De onde vieram</h3>{% include "admin/iterbot/_barras.html" with linhas=vagas_fonte %}</div>
             <div><h3>Primeira vez que apareceram</h3>{% include "admin/iterbot/_colunas.html" with linhas=vagas_dia titulo="Vagas novas por dia" %}</div>
         </div>
@@ -135,7 +135,7 @@
             <h2 class="cv-admin-panel-title">Qualidade do atendimento</h2>
             <dl class="ind-lista">
                 <div><dt>Mensagens atendidas sem erro</dt><dd>{% if respostas_ok_pct is not None %}{{ respostas_ok_pct|floatformat:1 }}%{% else %}–{% endif %}</dd></div>
-                <div><dt>Tempo médio de resposta</dt><dd>{% if tempo_resposta_s is not None %}{{ tempo_resposta_s|floatformat:1 }} s{% else %}–{% endif %}</dd></div>
+                <div><dt>Tempo médio do bot para responder</dt><dd>{% if tempo_resposta_s is not None %}{{ tempo_resposta_s|floatformat:1 }} s{% else %}–{% endif %}</dd></div>
                 <div><dt>WhatsApp disponível</dt><dd>{% if disponibilidade_pct is not None %}{{ disponibilidade_pct|floatformat:1 }}%{% else %}–{% endif %}</dd></div>
             </dl>
         </article>
@@ -143,7 +143,7 @@
 
     <article class="cv-admin-panel">
         <h2 class="cv-admin-panel-title">Quando o bot é usado</h2>
-        <p class="ind-nota">{{ mensagens }} mensagens de alunos no período{% if mensagens_por_aluno is not None %}, {{ mensagens_por_aluno|floatformat:0 }} por aluno ativo{% endif %}.</p>
+        <p class="ind-nota">{{ mensagens }} mensagens de alunos no período{% if mensagens_por_aluno is not None %}, {{ mensagens_por_aluno|floatformat:0 }} por pessoa{% endif %}.</p>
         <div class="ind-grade">
             <div><h3>Mensagens {{ granularidade }}</h3>{% include "admin/iterbot/_colunas.html" with linhas=mensagens_periodo titulo="Mensagens recebidas no período" %}</div>
             <div><h3>Mensagens por hora do dia</h3>{% include "admin/iterbot/_colunas.html" with linhas=mensagens_hora titulo="Mensagens por hora do dia" %}</div>

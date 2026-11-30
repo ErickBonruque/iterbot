@@ -114,6 +114,30 @@ class IndicadoresTests(TestCase):
         linha = next(c for c in ctx["por_curso"] if c["curso"] == "Curso Teste")
         self.assertEqual((linha["alunos"], linha["online"]), (1, 1))
 
+    def test_market_groups_different_spellings(self):
+        for i, (empresa, local) in enumerate(
+            (
+                ("Alpha Estágio", "São Paulo, SP, Brazil"),
+                ("Alpha estágio", "São Paulo, Estado de São Paulo"),
+                ("Alpha Estágio", "Brazil"),
+                ("Beta", "Remoto, Brazil"),
+                ("Gama", ""),
+            )
+        ):
+            DailyJob.objects.create(
+                search_term=self.termo,
+                fetched_date=timezone.localdate(),
+                title="E",
+                company=empresa,
+                location=local,
+                job_url=f"https://x.br/{i}",
+            )
+        ctx = get_indicadores_context()
+        empresas = {b["rotulo"]: b["valor"] for b in ctx["vagas_empresa"]}
+        locais = {b["rotulo"]: b["valor"] for b in ctx["vagas_local"]}
+        self.assertEqual(empresas, {"Alpha Estágio": 3, "Beta": 1, "Gama": 1})
+        self.assertEqual(locais, {"São Paulo": 2, "Remoto (Brasil)": 2})
+
     def test_applications_and_quality(self):
         ana = self._aluno("1", "ana@alunos.utfpr.edu.br", course=self.curso)
         empresa = Company.objects.create(

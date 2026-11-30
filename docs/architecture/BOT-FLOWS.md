@@ -65,12 +65,12 @@ sequenceDiagram
 2. `BotService` chama `AuthenticationHandler.start_login_flow()` — `apps/bot/handlers/authentication.py`
 3. Se `user.is_authenticated_utfpr`, informa que já está cadastrado e retorna
 4. Transição para `STATE_LOGIN_STEP_RA` e pedido do RA
-5. `handle_login_ra()` valida o RA (mínimo 5 caracteres)
-6. **Re-login:** se o número já tem e-mail verificado, `link_user()` autentica direto e o estado volta para `STATE_IDLE` (sem pedir e-mail de novo)
-7. Primeiro cadastro: RA vai para `flow_data["temp_ra"]` e o estado avança para `STATE_LOGIN_STEP_EMAIL`
-8. `handle_login_email()` valida o domínio `@alunos.utfpr.edu.br` via `validate_utfpr_email()`
-9. `link_user(chat_id, ra, email)` cria/associa o `UserProfile` com um token novo
-10. Estado avança para `STATE_LOGIN_STEP_WAITING_CONFIRMATION`; `dispatch_confirmation_email()` envia o link
+5. `handle_login_ra()` valida o formato do RA (`a` + 7 números; aceita "RA: 1234567"). E-mail ou outro texto é recusado com explicação
+6. RA vai para `flow_data["temp_ra"]` e o estado avança para `STATE_LOGIN_STEP_EMAIL`
+7. `handle_login_email()` extrai o e-mail da mensagem e exige o domínio `@alunos.utfpr.edu.br`
+8. **Re-login:** se o número já foi verificado com o mesmo RA e o mesmo e-mail, `link_user()` autentica direto e o estado volta para `STATE_IDLE`
+9. Senão, `link_user(chat_id, ra, email)` cria/associa o `UserProfile` com um token novo
+10. Estado avança para `STATE_LOGIN_STEP_WAITING_CONFIRMATION`; `dispatch_confirmation_email()` envia o link. Nesse passo, digitar outro e-mail corrige o anterior
 11. Estudante clica no link; `ConfirmEmailView` seta `email_verified=True` e `is_authenticated_utfpr=True` — `apps/users/views.py`
 
 > **Não há senha.** O bot não pede nem guarda senha do aluno — a prova de que a

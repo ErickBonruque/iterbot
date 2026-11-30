@@ -14,7 +14,7 @@ Bot de WhatsApp para conectar estudantes da UTFPR com oportunidades de estágio 
 
 - **Estudante:** interage exclusivamente pelo WhatsApp — autentica-se com o e-mail institucional (`@alunos.utfpr.edu.br`), escolhe áreas de interesse e recebe vagas locais e online direto no chat.
 - **Empresa:** cadastra-se em um portal web, publica vagas por área e recebe candidaturas com mini-perfil do estudante. Vagas passam por validação administrativa antes de serem divulgadas.
-- **Administração:** painel Django Admin customizado com métricas de negócio, observabilidade e status do bot.
+- **Administração:** painel Django Admin customizado com indicadores de uso, observabilidade e status do bot.
 
 ## Stack
 

@@ -61,6 +61,21 @@ def _barras(itens: Iterable[tuple[str, int]]) -> list[dict[str, Any]]:
     ]
 
 
+def _agrupa(nomes: Iterable[str]) -> Counter[str]:
+    """Conta ignorando maiúsculas; mostra a grafia mais frequente."""
+    grafias: dict[str, Counter[str]] = {}
+    for nome in nomes:
+        if limpo := " ".join(nome.split()):
+            grafias.setdefault(limpo.casefold(), Counter())[limpo] += 1
+    return Counter({g.most_common(1)[0][0]: g.total() for g in grafias.values()})
+
+
+def _cidade(local: str) -> str:
+    """Cidade da vaga: cada fonte escreve estado e país de um jeito."""
+    cidade = local.split(",", 1)[0].strip()
+    return "Remoto (Brasil)" if cidade.casefold() in {"remoto", "brazil", "brasil"} else cidade
+
+
 def _mensagens_com(templates: Iterable[MessageTemplate]) -> Q:
     """Mensagens enviadas que começam pelo texto fixo do template.
 
@@ -275,8 +290,8 @@ def get_indicadores_context(days: int = 30, incluir_teste: bool = True) -> dict[
     por_fonte = Counter(
         FONTES.get(v["source"], v["source"] or "Não informada") for v in vagas_online
     )
-    por_empresa = Counter(v["company"] for v in vagas_online if v["company"])
-    por_local = Counter(v["location"] for v in vagas_online if v["location"])
+    por_empresa = _agrupa(v["company"] for v in vagas_online)
+    por_local = _agrupa(_cidade(v["location"]) for v in vagas_online)
     por_dia_vaga = Counter(v["fetched_date"] for v in vagas_online)
     remotas = sum(v["search_term__scope"] == "remoto" for v in vagas_online)
 
@@ -306,7 +321,7 @@ def get_indicadores_context(days: int = 30, incluir_teste: bool = True) -> dict[
         # Destaques
         "alunos_cadastrados": total_cadastrados,
         "alunos_novos": cadastrados.filter(created_at__gte=desde).count(),
-        "alunos_ativos": ativos.count(),
+        "alunos_ativos": cadastrados_ativos,
         "alunos_ativos_pct": _pct(cadastrados_ativos, total_cadastrados),
         "consultas": total_consultas,
         "consultas_por_aluno": round(total_consultas / quem_consultou, 1)
@@ -371,7 +386,7 @@ def linhas_csv(contexto: dict[str, Any]) -> list[list[Any]]:
         ("Inscritos no resumo semanal", "resumo_inscritos"),
         ("Cancelaram o resumo semanal", "resumo_cancelados"),
         ("Mensagens atendidas sem erro (%)", "respostas_ok_pct"),
-        ("Tempo médio de resposta (s)", "tempo_resposta_s"),
+        ("Tempo médio do bot para responder (s)", "tempo_resposta_s"),
         ("Disponibilidade do WhatsApp (%)", "disponibilidade_pct"),
     ):
         valor = contexto[chave]

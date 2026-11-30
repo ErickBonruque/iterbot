@@ -27,7 +27,7 @@
 
 - Django Admin (`/admin/`) com `user.is_staff=True`
 - Aprovam empresas (`CompanyStatus.APPROVED`) e vagas (`JobStatus.APPROVED`)
-- Visualizam observabilidade: `BotActionLog`, `JobSearchLog`, `DailyJob`, métricas de negócio e técnicas
+- Visualizam observabilidade: `BotActionLog`, `JobSearchLog`, `DailyJob`, indicadores e métricas técnicas
 - Podem inserir vagas manuais na tabela `DailyJob` com `is_manual=True` sem scraping — `apps/jobs/models/daily_job.py:L26`
 - Acesso protegido por BasicAuth (Traefik) + Django auth com `is_staff=True`
 
@@ -154,7 +154,7 @@ Todas as rotas são montadas com o prefixo `/empresas/` em `waha_bot/urls.py` e 
 
 ## 4. Observabilidade e Logs (BotActionLog)
 
-Cada interação significativa do bot gera um registro `BotActionLog`. O modelo é usado pelo Django Admin para exibir métricas de negócio e rastrear erros.
+Cada interação significativa do bot gera um registro `BotActionLog`. O modelo é usado pelo Django Admin para exibir indicadores e rastrear erros.
 
 Referência: `apps/bot/models/bot_action_log.py:L7`
 
