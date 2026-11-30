@@ -6,7 +6,7 @@ passo; se algo falhar, pare e anote o que está em [Se algo falhar](#se-algo-fal
 
 Quem executa precisa de: um celular com WhatsApp (o "aluno"), acesso a uma caixa
 @alunos, um e-mail qualquer para a "empresa" (pode ser Gmail), e o login do
-`/admin` (BasicAuth + superusuário — `docs/CREDENTIALS.local.md`).
+`/admin` (BasicAuth + superusuário — documento de acessos, fora do git).
 
 ## 0. Pré-requisitos (no host, uma vez)
 
