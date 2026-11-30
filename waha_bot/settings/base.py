@@ -311,7 +311,7 @@ UNFOLD = {
                         "link": "/admin/observabilidade/",
                     },
                     {
-                        "title": "Métricas de Negócio",
+                        "title": "Indicadores",
                         "icon": "bar_chart",
                         "link": "/admin/metricas-negocio/",
                     },

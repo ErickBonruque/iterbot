@@ -1,0 +1,52 @@
+/* Página de Indicadores do admin. Usa os tokens --cv-* de admin_custom.css. */
+.ind-pagina { display: grid; gap: 18px; grid-template-columns: minmax(0, 1fr); margin-bottom: 24px; }
+.ind-filtros { display: flex; flex-wrap: wrap; gap: 12px 28px; justify-content: space-between; }
+.ind-filtro { align-items: center; display: flex; flex-wrap: wrap; gap: 8px; }
+.ind-filtro .cv-admin-action { min-width: 92px; }
+.ind-nota,
+.ind-apoio { color: var(--cv-muted); font-size: 13px; margin: 0; }
+.ind-pagina > .ind-nota { margin-top: -8px; }
+.ind-apoio { margin-top: 8px; }
+.cv-admin-metric-card--accent .ind-apoio,
+.cv-admin-metric-card--accent .cv-admin-metric-label,
+.cv-admin-metric-card--accent .cv-admin-metric-value { color: #111827; }
+.ind-pagina h3 { color: var(--cv-text); font-size: 14px; font-weight: 600; margin: 0 0 8px; }
+.cv-admin-panel .ind-nota { margin-bottom: 14px; max-width: 80ch; }
+.ind-grade { display: grid; gap: 24px 32px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr)); }
+
+.ind-barras { display: grid; gap: 8px; list-style: none; margin: 0; padding: 0; }
+.ind-barras li { align-items: center; display: grid; gap: 10px; grid-template-columns: minmax(0, 11fr) minmax(0, 12fr) 84px; }
+.ind-barras-rotulo { color: var(--cv-text); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ind-barras-trilho { background: var(--cv-surface-2); border-radius: 4px; height: 14px; overflow: hidden; }
+.ind-barras-trilho span { background: var(--cv-yellow-600); border-radius: 0 4px 4px 0; display: block; height: 100%; }
+.ind-barras-valor { color: var(--cv-text); font-size: 13px; font-variant-numeric: tabular-nums; font-weight: 700; white-space: nowrap; }
+.ind-barras-valor small { color: var(--cv-muted); font-weight: 500; }
+.ind-barras .ind-vazio { color: var(--cv-muted); display: block; font-size: 13px; }
+
+.ind-colunas { align-items: end; border-bottom: 0; display: flex; gap: 2px; height: 190px; }
+.ind-coluna { display: grid; flex: 1 1 0; grid-template-rows: 18px 1fr 22px; height: 100%; justify-items: center; min-width: 0; }
+.ind-coluna-valor { color: var(--cv-text); font-size: 12px; font-weight: 700; white-space: nowrap; }
+.ind-coluna-barra { align-self: end; background: var(--cv-yellow-600); border-radius: 4px 4px 0 0; max-width: 24px; width: 100%; }
+.ind-coluna:hover .ind-coluna-barra { background: var(--cv-yellow-500); }
+.ind-coluna-rotulo { border-top: 1px solid var(--cv-border); color: var(--cv-muted); font-size: 11px; overflow: visible; padding-top: 4px; text-align: center; white-space: nowrap; width: 100%; }
+/* Com muitas colunas, só parte dos rótulos cabe. O valor exato fica no title. */
+.ind-colunas:has(.ind-coluna:nth-child(13)) .ind-coluna:not(:nth-child(4n + 1)) .ind-coluna-rotulo { color: transparent; }
+
+.ind-lista { display: grid; margin: 0 0 14px; }
+.ind-lista div { align-items: baseline; border-bottom: 1px solid var(--cv-border); display: flex; gap: 16px; justify-content: space-between; padding: 9px 0; }
+.ind-lista dt { color: var(--cv-muted); font-size: 13px; }
+.ind-lista dd { color: var(--cv-text); font-size: 17px; font-variant-numeric: tabular-nums; font-weight: 700; margin: 0; white-space: nowrap; }
+.ind-rolagem { overflow-x: auto; }
+.ind-tabela { min-width: 720px; }
+.ind-tabela th { padding-right: 14px; vertical-align: bottom; width: auto; }
+.ind-tabela td { font-variant-numeric: tabular-nums; padding-right: 14px; }
+.ind-tabela th:not(:first-child),
+.ind-tabela td:not(:first-child) { text-align: right; }
+
+@media (max-width: 860px) {
+    .ind-pagina .cv-admin-panels-grid { grid-template-columns: minmax(0, 1fr); }
+    .ind-pagina .cv-admin-metrics-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .ind-filtro .cv-admin-action { min-width: 0; }
+    .ind-barras li { grid-template-columns: minmax(0, 12fr) minmax(0, 8fr) 72px; }
+    .ind-barras-rotulo { white-space: normal; }
+}

@@ -1,0 +1,154 @@
+{% extends "admin/base_site.html" %}
+{% load static %}
+
+{% block extrastyle %}
+{{ block.super }}
+<link rel="stylesheet" href="{% static 'css/admin_indicadores.css' %}">
+{% endblock %}
+
+{% block content %}
+{% with contas=incluir_teste|yesno:"todas,reais" %}
+<div class="ind-pagina">
+
+    <div class="ind-filtros">
+        <div class="ind-filtro">
+            <strong>Período:</strong>
+            {% for p in periodos %}
+            <a href="?days={{ p }}&contas={{ contas }}" class="cv-admin-action {% if period_days == p %}cv-admin-action--active{% endif %}">{{ p }} dias</a>
+            {% endfor %}
+        </div>
+        <div class="ind-filtro">
+            <strong>Contas:</strong>
+            <a href="?days={{ period_days }}&contas=todas" class="cv-admin-action {% if incluir_teste %}cv-admin-action--active{% endif %}">Todas</a>
+            <a href="?days={{ period_days }}&contas=reais" class="cv-admin-action {% if not incluir_teste %}cv-admin-action--active{% endif %}">Só alunos reais</a>
+            <a href="?days={{ period_days }}&contas={{ contas }}&formato=csv" class="cv-admin-action">Baixar planilha</a>
+        </div>
+    </div>
+    <p class="ind-nota">
+        De {{ periodo_inicio|date:"d/m/Y" }} até agora ({{ gerado_em|date:"H:i" }}).
+        {% if incluir_teste and contas_teste %}Inclui {{ contas_teste }} conta{{ contas_teste|pluralize }} de teste.{% elif not incluir_teste %}Contas de teste fora da conta.{% endif %}
+        Só números agregados: nenhum dado pessoal aparece aqui.
+    </p>
+
+    <section class="cv-admin-metrics-grid">
+        <div class="cv-admin-metric-card cv-admin-metric-card--accent">
+            <p class="cv-admin-metric-label">Alunos cadastrados</p>
+            <p class="cv-admin-metric-value">{{ alunos_cadastrados }}</p>
+            <p class="ind-apoio">{{ alunos_novos }} novo{{ alunos_novos|pluralize }} no período</p>
+        </div>
+        <div class="cv-admin-metric-card">
+            <p class="cv-admin-metric-label">Usaram no período</p>
+            <p class="cv-admin-metric-value">{{ alunos_ativos }}</p>
+            <p class="ind-apoio">{% if alunos_ativos_pct is not None %}{{ alunos_ativos_pct|floatformat:0 }}% dos alunos cadastrados{% else %}sem cadastrados ainda{% endif %}</p>
+        </div>
+        <div class="cv-admin-metric-card">
+            <p class="cv-admin-metric-label">Consultas a vagas</p>
+            <p class="cv-admin-metric-value">{{ consultas }}</p>
+            <p class="ind-apoio">{% if consultas_por_aluno is not None %}{{ consultas_por_aluno|floatformat:1 }} por aluno que consultou{% else %}nenhuma no período{% endif %}</p>
+        </div>
+        <div class="cv-admin-metric-card">
+            <p class="cv-admin-metric-label">Vagas online</p>
+            <p class="cv-admin-metric-value">{{ vagas_online }}</p>
+            <p class="ind-apoio">distintas, últimos 7 dias</p>
+        </div>
+        <div class="cv-admin-metric-card">
+            <p class="cv-admin-metric-label">Vagas locais</p>
+            <p class="cv-admin-metric-value">{{ vagas_locais_publicadas }}</p>
+            <p class="ind-apoio">publicadas agora, {{ empresas_aprovadas }} empresa{{ empresas_aprovadas|pluralize }} aprovada{{ empresas_aprovadas|pluralize }}</p>
+        </div>
+        <div class="cv-admin-metric-card">
+            <p class="cv-admin-metric-label">Candidaturas</p>
+            <p class="cv-admin-metric-value">{{ candidaturas }}</p>
+            <p class="ind-apoio">pelo WhatsApp, no período</p>
+        </div>
+    </section>
+
+    <section class="cv-admin-panels-grid">
+        <article class="cv-admin-panel">
+            <h2 class="cv-admin-panel-title">Adesão: até onde o aluno chega</h2>
+            <p class="ind-nota">Quem falou com o bot pela primeira vez no período. Onde a barra encurta é onde se perde gente.</p>
+            {% include "admin/iterbot/_barras.html" with linhas=funil %}
+        </article>
+        <article class="cv-admin-panel">
+            <h2 class="cv-admin-panel-title">O que o aluno usa</h2>
+            <p class="ind-nota">Consultas a vagas por recurso do bot, no período.</p>
+            {% include "admin/iterbot/_barras.html" with linhas=uso_por_recurso %}
+        </article>
+    </section>
+
+    <article class="cv-admin-panel">
+        <h2 class="cv-admin-panel-title">Procura e oferta por curso</h2>
+        <p class="ind-nota">Compara alunos e consultas (procura) com vagas disponíveis (oferta). Poucas vagas por aluno indica curso para o qual vale buscar empresas parceiras. A mesma vaga local pode valer para mais de um curso.</p>
+        <div class="ind-rolagem">
+            <table class="cv-admin-table ind-tabela">
+                <thead>
+                    <tr>
+                        <th>Curso</th><th>Alunos</th><th>Usaram no período</th><th>Consultas</th>
+                        <th>Vagas online (7 dias)</th><th>Vagas locais</th><th>Vagas por aluno</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for c in por_curso %}
+                    <tr>
+                        <td>{{ c.curso }}</td><td>{{ c.alunos }}</td><td>{{ c.ativos }}</td><td>{{ c.consultas }}</td>
+                        <td>{{ c.online|default_if_none:"–" }}</td><td>{{ c.locais|default_if_none:"–" }}</td>
+                        <td>{% if c.vagas_por_aluno is not None %}{{ c.vagas_por_aluno|floatformat:1 }}{% else %}–{% endif %}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </article>
+
+    <article class="cv-admin-panel">
+        <h2 class="cv-admin-panel-title">Mercado de estágios (vagas online, últimos 7 dias)</h2>
+        <p class="ind-nota">{{ vagas_regionais }} na região e {{ vagas_remotas }} remota{{ vagas_remotas|pluralize }}, já filtradas por curso. Coleta automática todo dia às 7h.</p>
+        <div class="ind-grade">
+            <div><h3>Quem mais oferece</h3>{% include "admin/iterbot/_barras.html" with linhas=vagas_empresa %}</div>
+            <div><h3>Onde estão</h3>{% include "admin/iterbot/_barras.html" with linhas=vagas_local %}</div>
+            <div><h3>De onde vieram</h3>{% include "admin/iterbot/_barras.html" with linhas=vagas_fonte %}</div>
+            <div><h3>Primeira vez que apareceram</h3>{% include "admin/iterbot/_colunas.html" with linhas=vagas_dia titulo="Vagas novas por dia" %}</div>
+        </div>
+    </article>
+
+    <section class="cv-admin-panels-grid">
+        <article class="cv-admin-panel">
+            <h2 class="cv-admin-panel-title">Empresas e candidaturas</h2>
+            <dl class="ind-lista">
+                <div><dt>Empresas aprovadas</dt><dd>{{ empresas_aprovadas }}</dd></div>
+                <div><dt>Empresas aguardando aprovação</dt><dd>{{ empresas_pendentes }}</dd></div>
+                <div><dt>Vagas locais aguardando aprovação</dt><dd>{{ vagas_locais_pendentes }}</dd></div>
+                <div><dt>Candidaturas já vistas pela empresa</dt><dd>{% if candidaturas_vistas_pct is not None %}{{ candidaturas_vistas_pct|floatformat:0 }}%{% else %}–{% endif %}</dd></div>
+            </dl>
+            {% if candidaturas %}{% include "admin/iterbot/_barras.html" with linhas=candidaturas_status %}{% endif %}
+        </article>
+        <article class="cv-admin-panel">
+            <h2 class="cv-admin-panel-title">Resumo semanal</h2>
+            <p class="ind-nota">Mensagem automática de segunda-feira às 8h com vagas locais.</p>
+            <dl class="ind-lista">
+                <div><dt>Alunos que recebem</dt><dd>{{ resumo_inscritos }}</dd></div>
+                <div><dt>Pediram para parar</dt><dd>{{ resumo_cancelados }}</dd></div>
+                <div><dt>Último envio</dt><dd>{{ resumo_ultimo_envio|date:"d/m/Y H:i"|default:"–" }}</dd></div>
+            </dl>
+        </article>
+        <article class="cv-admin-panel">
+            <h2 class="cv-admin-panel-title">Qualidade do atendimento</h2>
+            <dl class="ind-lista">
+                <div><dt>Mensagens atendidas sem erro</dt><dd>{% if respostas_ok_pct is not None %}{{ respostas_ok_pct|floatformat:1 }}%{% else %}–{% endif %}</dd></div>
+                <div><dt>Tempo médio de resposta</dt><dd>{% if tempo_resposta_s is not None %}{{ tempo_resposta_s|floatformat:1 }} s{% else %}–{% endif %}</dd></div>
+                <div><dt>WhatsApp disponível</dt><dd>{% if disponibilidade_pct is not None %}{{ disponibilidade_pct|floatformat:1 }}%{% else %}–{% endif %}</dd></div>
+            </dl>
+        </article>
+    </section>
+
+    <article class="cv-admin-panel">
+        <h2 class="cv-admin-panel-title">Quando o bot é usado</h2>
+        <p class="ind-nota">{{ mensagens }} mensagens de alunos no período{% if mensagens_por_aluno is not None %}, {{ mensagens_por_aluno|floatformat:0 }} por aluno ativo{% endif %}.</p>
+        <div class="ind-grade">
+            <div><h3>Mensagens {{ granularidade }}</h3>{% include "admin/iterbot/_colunas.html" with linhas=mensagens_periodo titulo="Mensagens recebidas no período" %}</div>
+            <div><h3>Mensagens por hora do dia</h3>{% include "admin/iterbot/_colunas.html" with linhas=mensagens_hora titulo="Mensagens por hora do dia" %}</div>
+        </div>
+    </article>
+</div>
+{% endwith %}
+{% endblock %}

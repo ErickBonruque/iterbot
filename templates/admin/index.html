@@ -6,14 +6,14 @@
     <header class="cv-admin-hero">
         <div>
             <p class="cv-admin-hero-eyebrow">Painel Administrativo</p>
-            <h1 class="cv-admin-hero-title">Operacao IterBot UTFPR</h1>
-            <p class="cv-admin-hero-subtitle">Acompanhe saude do bot, operacao das vagas e aprovacoes em um so lugar.</p>
+            <h1 class="cv-admin-hero-title">Operação IterBot UTFPR</h1>
+            <p class="cv-admin-hero-subtitle">Acompanhe a saúde do bot, as vagas e as aprovações em um só lugar.</p>
         </div>
 
         <div class="cv-admin-quick-actions">
             <a href="{% url 'admin:jobs_job_changelist' %}" class="cv-admin-action">Gerenciar vagas</a>
             <a href="{% url 'admin:jobs_company_changelist' %}" class="cv-admin-action">Empresas</a>
-            <a href="{% url 'admin:bot_bothealthcheck_changelist' %}" class="cv-admin-action">Saude do bot</a>
+            <a href="{% url 'admin:bot_bothealthcheck_changelist' %}" class="cv-admin-action">Saúde do bot</a>
         </div>
     </header>
 
@@ -97,7 +97,7 @@
                     <td>{{ empresas_pendentes|default:"0" }}</td>
                 </tr>
                 <tr>
-                    <th>Total de Interacoes</th>
+                    <th>Total de interações</th>
                     <td>{{ total_interacoes|default:"0" }}</td>
                 </tr>
             </table>

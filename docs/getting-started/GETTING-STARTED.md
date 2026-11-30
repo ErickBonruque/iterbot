@@ -114,7 +114,7 @@ Acesse os serviços:
 | Django Admin | http://localhost:8000/admin/ |
 | Status do Bot | http://localhost:8000/admin/status-bot/ |
 | Observabilidade | http://localhost:8000/admin/observabilidade/ |
-| Métricas de Negócio | http://localhost:8000/admin/metricas-negocio/ |
+| Indicadores | http://localhost:8000/admin/metricas-negocio/ |
 | Métricas Técnicas | http://localhost:8000/admin/metricas-tecnicas/ |
 | WAHA Dashboard | http://localhost:3000/dashboard |
 | Traefik Dashboard | http://localhost:8080 |

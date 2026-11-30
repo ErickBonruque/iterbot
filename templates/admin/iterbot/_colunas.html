@@ -1,0 +1,10 @@
+{# Colunas de uma série no tempo. Uso: include com linhas=<lista> titulo=<descrição> #}
+<div class="ind-colunas" role="img" aria-label="{{ titulo }}">
+    {% for linha in linhas %}
+    <div class="ind-coluna" title="{{ linha.rotulo }}: {{ linha.valor }}">
+        <span class="ind-coluna-valor">{% if linha.largura == 100 %}{{ linha.valor }}{% endif %}</span>
+        <span class="ind-coluna-barra" style="height: {{ linha.largura }}%"></span>
+        <span class="ind-coluna-rotulo">{{ linha.rotulo }}</span>
+    </div>
+    {% endfor %}
+</div>

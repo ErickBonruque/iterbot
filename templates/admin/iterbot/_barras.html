@@ -1,0 +1,12 @@
+{# Barras horizontais de uma série (rótulo, barra, valor). Uso: include com linhas=<lista> #}
+<ul class="ind-barras">
+    {% for linha in linhas %}
+    <li title="{{ linha.rotulo }}: {{ linha.valor }}">
+        <span class="ind-barras-rotulo">{{ linha.rotulo }}</span>
+        <span class="ind-barras-trilho"><span style="width: {{ linha.largura }}%"></span></span>
+        <span class="ind-barras-valor">{{ linha.valor }}{% if linha.pct is not None %} <small>({{ linha.pct|floatformat:0 }}%)</small>{% endif %}</span>
+    </li>
+    {% empty %}
+    <li class="ind-vazio">Sem dados ainda.</li>
+    {% endfor %}
+</ul>

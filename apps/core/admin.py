@@ -27,14 +27,15 @@ class IterBotAdminSite(UnfoldAdminSite):
     def index(self, request, extra_context=None):
         """Adiciona métricas ao contexto da página inicial do admin."""
         from apps.bot.models import BotHealthCheck, InteractionLog
+        from apps.core.indicadores import alunos_queryset
         from apps.jobs.models import Company, CompanyStatus, Job, JobStatus
-        from apps.users.models import UserProfile
 
         extra_context = extra_context or {}
 
-        extra_context["total_alunos"] = UserProfile.objects.exclude(
-            user__company__isnull=False
-        ).count()
+        # Mesma conta da página de Indicadores, para os números baterem.
+        extra_context["total_alunos"] = (
+            alunos_queryset(incluir_teste=True).filter(email_verified=True).count()
+        )
         extra_context["empresas_ativas"] = Company.objects.filter(
             status=CompanyStatus.APPROVED
         ).count()
@@ -135,21 +136,37 @@ class IterBotAdminSite(UnfoldAdminSite):
         return TemplateResponse(request, "admin/iterbot/observabilidade.html", context)
 
     def metricas_negocio_view(self, request):
-        from apps.core.services import DashboardService
+        import csv
+
+        from django.http import HttpResponse
+
+        from apps.core.indicadores import get_indicadores_context, linhas_csv
 
         try:
             days = int(request.GET.get("days", 30))
         except (ValueError, TypeError):
             days = 30
         days = max(1, min(days, 365))
+        indicadores = get_indicadores_context(
+            days=days, incluir_teste=request.GET.get("contas") != "reais"
+        )
+
+        if request.GET.get("formato") == "csv":
+            response = HttpResponse(content_type="text/csv; charset=utf-8")
+            response["Content-Disposition"] = (
+                f'attachment; filename="indicadores-iterbot-{days}-dias.csv"'
+            )
+            response.write("\ufeff")  # BOM: o Excel abre os acentos certos
+            csv.writer(response, delimiter=";").writerows(linhas_csv(indicadores))
+            return response
 
         context = {
             **self.each_context(request),
-            **DashboardService.get_business_metrics_context(days=days),
-            "title": "Métricas de Negócio",
-            "period_days": days,
+            **indicadores,
+            "title": "Indicadores",
+            "periodos": [7, 30, 90, 365],
         }
-        return TemplateResponse(request, "admin/iterbot/metricas_negocio.html", context)
+        return TemplateResponse(request, "admin/iterbot/indicadores.html", context)
 
     def metricas_tecnicas_view(self, request):
         from apps.core.services import DashboardService
