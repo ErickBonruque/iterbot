@@ -100,6 +100,14 @@ textarea:focus-visible {
     .cv-admin-metric-card:hover {
         border-color: color-mix(in srgb, var(--cv-border) 62%, var(--cv-yellow-500));
         box-shadow: 0 18px 36px rgba(15, 23, 42, 0.12);
+    }
+
+    /* Sem .module: transform no ancestral vira o "containing block" do
+       position:fixed, e a barra de ações da lista (Unfold) caía em cima das
+       linhas, engolindo o clique na caixa de seleção. */
+    .card:hover,
+    .cv-admin-panel:hover,
+    .cv-admin-metric-card:hover {
         transform: translateY(-2px);
     }
 
@@ -107,6 +115,22 @@ textarea:focus-visible {
     input[type="button"]:hover {
         transform: translateY(-1px);
     }
+}
+
+/* Barra de ações da lista (Unfold): fica fixa perto do rodapé da tela quando
+   alguma linha está marcada. A faixa em volta da caixa amarela é transparente
+   e não deve engolir cliques; e a lista ganha espaço no fim para dar para
+   rolar a última linha para cima da barra em janelas baixas. */
+#changelist-form > div:has(> #changelist-actions-wrapper) {
+    pointer-events: none;
+}
+
+#changelist-actions-wrapper {
+    pointer-events: auto;
+}
+
+#content:has(#changelist-form input.action-select:checked) {
+    padding-bottom: 8rem;
 }
 
 table tbody tr {
