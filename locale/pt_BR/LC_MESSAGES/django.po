@@ -1,0 +1,154 @@
+# Traduções do admin (django-unfold) que o pacote não traz em pt-BR.
+# O Unfold 0.90 é distribuído sem catálogo de traduções; os textos que o
+# próprio Django já traduz (Salvar, Apagar, Sair...) não precisam estar aqui.
+# Depois de editar, gere o django.mo (versionado: a imagem não tem gettext):
+#   python manage.py compilemessages -l pt_BR   (precisa do pacote gettext)
+msgid ""
+msgstr ""
+"Project-Id-Version: IterBot UTFPR\n"
+"Language: pt_BR\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n > 1);\n"
+
+msgid "Add row"
+msgstr "Adicionar linha"
+
+msgid "After you've created a user, you’ll be able to edit more user options."
+msgstr "Depois de criar o usuário, você poderá editar mais opções."
+
+msgid "All applications"
+msgstr "Todas as seções"
+
+msgid "Apply Filters"
+msgstr "Aplicar filtros"
+
+msgid "Choose file to upload"
+msgstr "Escolher arquivo para enviar"
+
+msgid "Click to cancel"
+msgstr "Clique para cancelar"
+
+msgid "Click to download"
+msgstr "Clique para baixar"
+
+msgid "Dark"
+msgstr "Escuro"
+
+msgid "Dataset not found. No action performed."
+msgstr "Lista não encontrada. Nenhuma ação foi executada."
+
+msgid "Date"
+msgstr "Data"
+
+msgid "Expand row"
+msgstr "Expandir linha"
+
+msgid "False"
+msgstr "Não"
+
+msgid "Forgotten your password or username?"
+msgstr "Esqueceu a senha ou o usuário?"
+
+msgid "General"
+msgstr "Geral"
+
+msgid "Go back"
+msgstr "Voltar"
+
+msgid "Image preview"
+msgstr "Prévia da imagem"
+
+msgid "Light"
+msgstr "Claro"
+
+msgid "Loading more results..."
+msgstr "Carregando mais resultados..."
+
+msgid "More actions"
+msgstr "Mais ações"
+
+msgid "Next"
+msgstr "Próxima"
+
+msgid "No data"
+msgstr "Sem dados"
+
+msgid "No recent searches"
+msgstr "Nenhuma busca recente"
+
+msgid "No results found"
+msgstr "Nenhum resultado encontrado"
+
+msgid "No results matching your query"
+msgstr "Nenhum resultado para a sua busca"
+
+msgid "Previous"
+msgstr "Anterior"
+
+msgid "Recent searches"
+msgstr "Buscas recentes"
+
+msgid "Record picture"
+msgstr "Imagem do registro"
+
+msgid "Reset filters"
+msgstr "Limpar filtros"
+
+msgid "Return to site"
+msgstr "Voltar ao site"
+
+msgid "Run"
+msgstr "Executar"
+
+msgid "Search apps and models..."
+msgstr "Buscar no painel..."
+
+msgid "Select action"
+msgstr "Escolha uma ação"
+
+msgid "Select action to run"
+msgstr "Escolha a ação a executar"
+
+msgid "Select all rows"
+msgstr "Selecionar todas as linhas"
+
+msgid "Select currency"
+msgstr "Escolha a moeda"
+
+msgid "Select record"
+msgstr "Escolha um registro"
+
+msgid "Select value"
+msgstr "Escolha um valor"
+
+msgid "System"
+msgstr "Sistema"
+
+msgid "This item will be deleted."
+msgstr "Este item será apagado."
+
+msgid "This page yielded into no results. Create a new item or reset your filters."
+msgstr "Nada encontrado. Cadastre um item novo ou limpe os filtros."
+
+msgid "Toggle password visibility"
+msgstr "Mostrar ou esconder a senha"
+
+msgid "True"
+msgstr "Sim"
+
+msgid "Type to search"
+msgstr "Digite para buscar"
+
+msgid "Welcome"
+msgstr "Olá,"
+
+msgid "Welcome back to"
+msgstr "Boas-vindas ao"
+
+msgid "You can not create nested object without parent"
+msgstr "Não é possível criar este item sem o item principal."
+
+msgid "You have been successfully logged out from the administration"
+msgstr "Você saiu do painel."

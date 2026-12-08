@@ -216,6 +216,9 @@ TIME_ZONE = "America/Sao_Paulo"
 
 USE_I18N = True
 
+# Traduções do projeto: textos do django-unfold que o pacote não traz em pt-BR.
+LOCALE_PATHS = [BASE_DIR / "locale"]
+
 USE_TZ = True
 
 
