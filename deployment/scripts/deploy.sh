@@ -62,8 +62,14 @@ CURRENT="$(git rev-parse --short HEAD)"
 echo "${PREVIOUS} -> ${CURRENT}"
 git log --oneline "${PREVIOUS}..${CURRENT}" 2>/dev/null | head -20 || true
 
-log "4/7 rebuild e restart de ${APP_SERVICES[*]}"
-"${COMPOSE[@]}" up -d --build "${APP_SERVICES[@]}"
+log "4/7 rebuild (um servico por vez) e restart de ${APP_SERVICES[*]}"
+# Build paralelo sem cache compartilhado estourou o disco em 25/11/2026 (~2,5 GB
+# livres): os tres usam o mesmo Dockerfile, entao em sequencia o 2o e o 3o saem
+# do cache do 1o.
+for service in "${APP_SERVICES[@]}"; do
+    "${COMPOSE[@]}" build "${service}"
+done
+"${COMPOSE[@]}" up -d "${APP_SERVICES[@]}"
 
 log "5/7 aguardando o backend (migrate roda no start)"
 for _ in $(seq 1 60); do
