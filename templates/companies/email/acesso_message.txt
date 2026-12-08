@@ -1,0 +1,12 @@
+{% autoescape off %}Olá{% if company.contato_nome %}, {{ company.contato_nome }}{% endif %}!
+
+A UTFPR Santa Helena cadastrou a empresa {{ company.nome }} no IterBot, o sistema que leva vagas de estágio e emprego aos alunos do câmpus pelo WhatsApp.
+
+Para entrar no portal das empresas, crie a sua senha neste link (vale por 3 dias):
+{{ link }}
+
+Depois, entre sempre por {{ login_url }} com o e-mail {{ user.email }} e a senha que você criou. No portal você publica vagas e vê quem se candidatou.
+
+Se o link vencer, use "Esqueci a senha" na tela de entrada.
+
+Equipe IterBot · UTFPR Santa Helena{% endautoescape %}
