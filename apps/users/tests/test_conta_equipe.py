@@ -1,6 +1,7 @@
-"""Conta do admin somente leitura (comando ``criar_conta_leitura``).
+"""Contas do admin da equipe (comando ``criar_conta_equipe``).
 
-A conta vê o painel, mas não pode alterar nada nem mexer no WhatsApp do bot.
+Perfil leitura: vê o painel e não altera nada. Perfil PRAE: também cadastra,
+edita e apaga empresas, vagas, cursos e termos. Nenhum mexe no WhatsApp do bot.
 """
 
 import re
@@ -17,7 +18,7 @@ from apps.jobs.models import Company, CompanyStatus
 
 def _criar(*args) -> str:
     out = StringIO()
-    call_command("criar_conta_leitura", *args, stdout=out)
+    call_command("criar_conta_equipe", *args, stdout=out)
     return out.getvalue()
 
 
@@ -25,7 +26,7 @@ def _senha(saida: str) -> str:
     return re.search(r"Senha .*: (\S+)", saida).group(1)
 
 
-class CriarContaLeituraCommandTests(TestCase):
+class CriarContaEquipeCommandTests(TestCase):
     def test_cria_staff_sem_superusuario_e_senha_que_funciona(self):
         saida = _criar("leitura")
 
@@ -132,6 +133,67 @@ class ContaLeituraNoAdminTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertNotContains(response, "Mostrar QR Code")
         self.assertNotContains(response, "Desconectar número")
+
+
+class ContaPraeTests(TestCase):
+    def setUp(self):
+        _criar("prae", "--perfil", "prae")
+        self.user = User.objects.get(username="prae")
+        self.client.force_login(self.user)
+        self.company = Company.objects.create(
+            nome="Empresa X", cnpj="11222333000181", email="x@example.com"
+        )
+
+    def test_grupo_prae_staff_sem_superusuario(self):
+        self.assertTrue(self.user.is_staff)
+        self.assertFalse(self.user.is_superuser)
+        self.assertEqual(list(self.user.groups.values_list("name", flat=True)), ["PRAE"])
+
+    def test_gerencia_empresas_vagas_cursos_e_termos(self):
+        for perm in (
+            "jobs.add_company",
+            "jobs.change_company",
+            "jobs.delete_company",
+            "jobs.change_job",
+            "jobs.delete_job",
+            "courses.add_course",
+            "courses.delete_course",
+            "courses.add_searchterm",
+            "courses.change_searchterm",
+            "courses.delete_searchterm",
+            "jobs.delete_jobapplication",
+        ):
+            self.assertTrue(self.user.has_perm(perm), perm)
+
+    def test_nao_ve_conversas_nem_usuarios_nem_dispara_coleta(self):
+        self.assertFalse(self.user.has_perm("bot.view_interactionlog"))
+        self.assertFalse(self.user.has_perm("auth.view_user"))
+        self.assertFalse(self.user.has_perm("auth.change_user"))
+        self.assertFalse(self.user.has_perm("jobs.change_dailyjob"))
+        self.assertFalse(self.user.has_perm("bot.change_botconfiguration"))
+
+    def test_aprova_empresa_pela_acao_em_lote(self):
+        self.client.post(
+            "/admin/jobs/company/",
+            {"action": "approve_companies", "_selected_action": [self.company.pk]},
+        )
+        self.company.refresh_from_db()
+        self.assertEqual(self.company.status, CompanyStatus.APPROVED)
+
+    def test_abre_cadastro_de_empresa_e_de_termo(self):
+        self.assertEqual(self.client.get("/admin/jobs/company/add/").status_code, 200)
+        self.assertEqual(self.client.get("/admin/courses/searchterm/add/").status_code, 200)
+
+    def test_nao_controla_o_whatsapp(self):
+        with patch("infra.waha.client.WahaClient.logout_session") as logout:
+            self.assertEqual(self.client.post("/admin/api/waha-logout/").status_code, 403)
+        logout.assert_not_called()
+
+    def test_trocar_de_perfil_tira_o_grupo_antigo(self):
+        _criar("prae", "--perfil", "leitura")
+        self.user.refresh_from_db()
+        self.assertEqual(list(self.user.groups.values_list("name", flat=True)), ["Somente leitura"])
+        self.assertFalse(User.objects.get(pk=self.user.pk).has_perm("jobs.change_company"))
 
 
 class SuperusuarioMantemPareamentoTests(TestCase):

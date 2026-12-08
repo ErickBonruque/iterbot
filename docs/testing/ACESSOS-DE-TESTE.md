@@ -1,4 +1,4 @@
-# Acessos de teste (admin só leitura + alunos fictícios)
+# Acessos de teste (contas da equipe no admin + alunos fictícios)
 
 Para rodadas de teste com pessoas de fora da equipe. Tudo roda **no host gosh**
 (campus ou VPN), dentro de `~/iterbot`. Antes, defina o atalho que o `deploy.sh` usa:
@@ -18,7 +18,7 @@ mensagens com o bot (*Interações*, *Estados de conversa*) nem os usuários do 
 
 ```bash
 # 1) Conta no Django (gera a senha e mostra uma vez — anote)
-dc exec backend python manage.py criar_conta_leitura leitura
+dc exec backend python manage.py criar_conta_equipe leitura
 
 # 2) A mesma conta no BasicAuth do /admin (pede a senha: use a gerada acima)
 echo "leitura:$(openssl passwd -apr1)" >> secrets/users/admin-users.txt
@@ -30,12 +30,31 @@ dc restart traefik
 Quem entra digita usuário e senha **duas vezes**: primeiro na janela do navegador
 (BasicAuth), depois na tela de login do admin. É a mesma dupla nas duas.
 
-- Senha perdida: `criar_conta_leitura leitura --nova-senha` e refazer o passo 2
+- Senha perdida: `criar_conta_equipe leitura --nova-senha` e refazer o passo 2
   (apague antes a linha antiga `leitura:` de `secrets/users/admin-users.txt`).
 - Rodar o comando de novo sem `--nova-senha` só ressincroniza as permissões do
   grupo "Somente leitura" (útil depois de criar modelos novos).
 - Mais de uma pessoa? Prefira uma conta por pessoa (`leitura-fulano`): o log do
   admin registra quem fez o quê.
+
+### Perfil PRAE (professores responsáveis pelo estágio)
+
+Mesmo comando com `--perfil prae` (grupo "PRAE"): tudo o que a leitura vê e mais
+cadastrar, editar e apagar empresas, vagas, cursos, áreas e termos de busca, e
+tirar do ar candidatura e vaga online. Empresa cadastrada no admin recebe por
+e-mail o link para criar a senha do portal (ação "Enviar acesso ao portal" reenvia).
+Continua sem superusuário: não vê conversas nem usuários do Django e não mexe no
+WhatsApp.
+
+```bash
+dc exec backend python manage.py criar_conta_equipe prae --perfil prae
+echo "prae:$(openssl passwd -apr1)" >> secrets/users/admin-users.txt
+dc restart traefik
+```
+
+Conta compartilhada (`prae` para todos) funciona em vários computadores ao mesmo
+tempo, mas o histórico do admin mostra só "prae". Para saber quem aprovou o quê,
+crie uma por pessoa (`prae-fulano --perfil prae`).
 
 ## 2. E-mails de aluno fictícios
 
