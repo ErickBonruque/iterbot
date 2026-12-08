@@ -55,24 +55,34 @@ class Job(TimeStampedModel):
         on_delete=models.CASCADE,
         related_name="jobs",
         help_text="Empresa que oferece a vaga",
+        verbose_name="Empresa",
     )
-    titulo = models.CharField(max_length=255, help_text="Título da vaga")
-    descricao = models.TextField(help_text="Descrição detalhada da vaga")
-    requisitos = models.TextField(blank=True, help_text="Requisitos e qualificações necessárias")
+    titulo = models.CharField(max_length=255, help_text="Título da vaga", verbose_name="Título")
+    descricao = models.TextField(help_text="Descrição detalhada da vaga", verbose_name="Descrição")
+    requisitos = models.TextField(
+        blank=True, help_text="Requisitos e qualificações necessárias", verbose_name="Requisitos"
+    )
     salario = models.CharField(
-        max_length=100, blank=True, help_text="Faixa salarial ou 'A combinar'"
+        max_length=100,
+        blank=True,
+        help_text="Faixa salarial ou 'A combinar'",
+        verbose_name="Salário",
     )
-    tipo = models.CharField(max_length=50, help_text="Tipo da vaga (Estágio, CLT, PJ, etc.)")
+    tipo = models.CharField(
+        max_length=50, help_text="Tipo da vaga (Estágio, CLT, PJ, etc.)", verbose_name="Tipo"
+    )
     status = models.CharField(
         max_length=20,
         choices=JobStatus.choices,
         default=JobStatus.DRAFT,
         help_text="Status da vaga no sistema",
+        verbose_name="Situação",
     )
     rejection_reason = models.TextField(
         blank=True,
         null=True,
         help_text="Motivo da rejeição (preenchido automaticamente ao rejeitar)",
+        verbose_name="Motivo da rejeição",
     )
     areas = models.ManyToManyField(
         "courses.Area",

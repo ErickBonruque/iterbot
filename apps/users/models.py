@@ -20,13 +20,22 @@ class UserProfile(TimeStampedModel):
         help_text="Vínculo com django.contrib.auth.User para autenticação web",
     )
     phone_number = models.CharField(
-        max_length=50, unique=True, help_text="ID do usuário no WhatsApp (ex: 554199999999@c.us)"
+        max_length=50,
+        unique=True,
+        help_text="ID do usuário no WhatsApp (ex: 554199999999@c.us)",
+        verbose_name="WhatsApp",
     )
     email = models.EmailField(
-        unique=True, blank=True, null=True, help_text="E-mail do aluno (@alunos.utfpr.edu.br)"
+        unique=True,
+        blank=True,
+        null=True,
+        help_text="E-mail do aluno (@alunos.utfpr.edu.br)",
+        verbose_name="E-mail",
     )
     email_verified = models.BooleanField(
-        default=False, help_text="Indica se o email institucional foi confirmado via token"
+        default=False,
+        help_text="Indica se o email institucional foi confirmado via token",
+        verbose_name="E-mail confirmado",
     )
     email_confirmation_token = models.CharField(
         max_length=64,
@@ -44,7 +53,9 @@ class UserProfile(TimeStampedModel):
         null=True,
         help_text="Senha hash (Django User integração futura)",
     )
-    ra = models.CharField(max_length=20, blank=True, null=True, help_text="Registro Acadêmico")
+    ra = models.CharField(
+        max_length=20, blank=True, null=True, help_text="Registro Acadêmico", verbose_name="RA"
+    )
     is_authenticated_utfpr = models.BooleanField(default=False)
     course = models.ForeignKey(
         "courses.Course",
@@ -53,6 +64,7 @@ class UserProfile(TimeStampedModel):
         blank=True,
         related_name="preferred_by",
         help_text="Curso preferido do aluno (salvo automaticamente na 1ª busca)",
+        verbose_name="Curso",
     )
 
     # Campos de autenticação empresa via WhatsApp
@@ -83,7 +95,10 @@ class UserProfile(TimeStampedModel):
 
     # Consentimento de privacidade (LGPD) dado no primeiro contato pelo WhatsApp.
     privacy_consent_at = models.DateTimeField(
-        null=True, blank=True, help_text="Quando o usuário aceitou o texto de privacidade"
+        null=True,
+        blank=True,
+        help_text="Quando o usuário aceitou o texto de privacidade",
+        verbose_name="Aceite de privacidade em",
     )
     privacy_consent_version = models.CharField(
         max_length=16,
@@ -93,13 +108,18 @@ class UserProfile(TimeStampedModel):
     )
     # Resumo semanal de vagas: opt-out ("parar") e marca do último envio do ciclo.
     weekly_review_opt_out = models.BooleanField(
-        default=False, help_text="Aluno pediu para não receber o resumo semanal (comando 'parar')"
+        default=False,
+        help_text="Aluno pediu para não receber o resumo semanal (comando 'parar')",
+        verbose_name="Não quer o resumo semanal",
     )
     weekly_review_sent_at = models.DateTimeField(
-        null=True, blank=True, help_text="Último envio do resumo semanal (evita reenvio no ciclo)"
+        null=True,
+        blank=True,
+        help_text="Último envio do resumo semanal (evita reenvio no ciclo)",
+        verbose_name="Último resumo semanal",
     )
 
-    last_activity = models.DateTimeField(auto_now=True)
+    last_activity = models.DateTimeField(auto_now=True, verbose_name="Última atividade")
 
     def __str__(self):
         return f"{self.phone_number} ({self.ra if self.ra else 'Sem RA'})"
@@ -122,12 +142,21 @@ class StudentProfile(TimeStampedModel):
         help_text="Aluno dono do mini-perfil",
     )
     periodo = models.CharField(
-        max_length=40, blank=True, help_text="Período/semestre atual do aluno"
+        max_length=40,
+        blank=True,
+        help_text="Período/semestre atual do aluno",
+        verbose_name="Período",
     )
-    skills = models.TextField(blank=True, help_text="Principais habilidades/competências")
-    linkedin_url = models.URLField(blank=True, help_text="Perfil do LinkedIn")
-    cv_url = models.URLField(blank=True, help_text="Link para currículo/portfólio")
-    bio = models.TextField(blank=True, help_text="Breve apresentação")
+    skills = models.TextField(
+        blank=True, help_text="Principais habilidades/competências", verbose_name="Habilidades"
+    )
+    linkedin_url = models.URLField(
+        blank=True, help_text="Perfil do LinkedIn", verbose_name="LinkedIn"
+    )
+    cv_url = models.URLField(
+        blank=True, help_text="Link para currículo/portfólio", verbose_name="Currículo"
+    )
+    bio = models.TextField(blank=True, help_text="Breve apresentação", verbose_name="Apresentação")
 
     class Meta:
         verbose_name = "Mini-perfil do aluno"

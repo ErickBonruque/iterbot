@@ -13,15 +13,15 @@ def course(db):
 class TestSearchTermDefaults:
     def test_searchterm_defaults(self, course):
         st = SearchTerm.objects.create(course=course, term="python")
-        assert st.site_name == "linkedin,indeed,glassdoor"
-        assert st.location == "Curitiba, PR"
-        assert st.results_wanted == 10
-        assert st.hours_old == 72
+        assert st.site_name == "linkedin,indeed,adzuna"
+        assert st.location == "Santa Helena, Paraná, Brazil"
+        assert st.results_wanted == 50
+        assert st.hours_old == 336
         assert st.country_indeed == "Brazil"
         assert st.offset == 0
         assert st.is_remote is False
         assert st.linkedin_fetch_description is False
-        assert st.distance is None
+        assert st.distance == 75
         assert st.job_type is None
         assert st.linkedin_company_ids is None
 

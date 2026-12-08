@@ -59,23 +59,38 @@ class Course(TimeStampedModel):
     Representa um curso da UTFPR ou área de interesse.
     """
 
-    name = models.CharField(max_length=100, help_text="Nome do curso")
+    name = models.CharField(max_length=100, help_text="Nome do curso", verbose_name="Nome")
     code = models.CharField(
-        max_length=20, blank=True, null=True, help_text="Código do curso (ex: COENS)"
+        max_length=20,
+        blank=True,
+        null=True,
+        help_text="Código do curso (ex: COENS)",
+        verbose_name="Código",
     )
-    description = models.TextField(blank=True, null=True, help_text="Descrição detalhada do curso")
-    is_active = models.BooleanField(default=True, help_text="Curso ativo no sistema")
-    order = models.IntegerField(default=0, help_text="Ordem de exibição")
+    description = models.TextField(
+        blank=True, null=True, help_text="Descrição detalhada do curso", verbose_name="Descrição"
+    )
+    is_active = models.BooleanField(
+        default=True, help_text="Curso ativo no sistema", verbose_name="Ativo"
+    )
+    order = models.IntegerField(default=0, help_text="Ordem de exibição", verbose_name="Ordem")
     level = models.CharField(
         max_length=50,
         blank=True,
         null=True,
         help_text="Nível do curso (ex: Graduação, Pós-graduação)",
+        verbose_name="Nível",
     )
     modality = models.CharField(
-        max_length=50, blank=True, null=True, help_text="Modalidade do curso (ex: Presencial, EAD)"
+        max_length=50,
+        blank=True,
+        null=True,
+        help_text="Modalidade do curso (ex: Presencial, EAD)",
+        verbose_name="Modalidade",
     )
-    duration = models.IntegerField(blank=True, null=True, help_text="Duração do curso em semestres")
+    duration = models.IntegerField(
+        blank=True, null=True, help_text="Duração do curso em semestres", verbose_name="Duração"
+    )
     area = models.ForeignKey(
         Area,
         null=True,
@@ -152,8 +167,12 @@ class SearchTerm(TimeStampedModel):
         ("Chile", "Chile"),
     ]
 
-    course = models.ForeignKey(Course, related_name="search_terms", on_delete=models.CASCADE)
-    term = models.CharField(max_length=100, help_text="Termo de busca para vagas")
+    course = models.ForeignKey(
+        Course, related_name="search_terms", on_delete=models.CASCADE, verbose_name="Curso"
+    )
+    term = models.CharField(
+        max_length=100, help_text="Termo de busca para vagas", verbose_name="Termo de busca"
+    )
     label = models.CharField(
         max_length=60,
         blank=True,
@@ -172,29 +191,39 @@ class SearchTerm(TimeStampedModel):
             "fora do Brasil, 'Jovem Aprendiz', sênior e vaga de outra área."
         ),
     )
-    is_default = models.BooleanField(default=True, help_text="Termo padrão/ativo")
+    is_default = models.BooleanField(
+        default=True, help_text="Termo padrão/ativo", verbose_name="Ativo"
+    )
     priority = models.IntegerField(
-        default=0, help_text="Prioridade na busca (maior = mais importante)"
+        default=0,
+        help_text="Prioridade na busca (maior = mais importante)",
+        verbose_name="Prioridade",
     )
 
+    # Padrões de um termo novo = termo regional de apps/courses/catalog.py
+    # (_regional): quem cadastra pelo admin quase sempre quer vaga na região.
     site_name = models.CharField(
         max_length=100,
-        default="linkedin,indeed,glassdoor",
+        default="linkedin,indeed,adzuna",
         help_text=(
             "Sites de busca separados por vírgula: linkedin, indeed, glassdoor, adzuna. "
             "LinkedIn ignora cidade e 'apenas remotas'; Indeed e Adzuna respeitam a "
             "cidade (a Adzuna não tem filtro de remoto: usa a palavra 'remoto')."
         ),
+        verbose_name="Sites",
     )
     location = models.CharField(
         max_length=100,
-        default="Curitiba, PR",
+        default="Santa Helena, Paraná, Brazil",
         help_text="Localização geográfica da busca",
+        verbose_name="Local",
     )
     distance = models.IntegerField(
         blank=True,
         null=True,
+        default=75,
         help_text="Distância em milhas do local de busca (padrão jobspy: 50)",
+        verbose_name="Distância (milhas)",
     )
     job_type = models.CharField(
         max_length=20,
@@ -202,38 +231,46 @@ class SearchTerm(TimeStampedModel):
         null=True,
         choices=JOB_TYPE_CHOICES,
         help_text="Tipo de vaga",
+        verbose_name="Tipo de vaga",
     )
     is_remote = models.BooleanField(
         default=False,
         help_text="Filtrar apenas vagas remotas",
+        verbose_name="Só remotas",
     )
     results_wanted = models.IntegerField(
-        default=10,
+        default=50,
         help_text="Número máximo de vagas por termo de busca",
+        verbose_name="Máximo de vagas",
     )
     hours_old = models.IntegerField(
-        default=72,
+        default=336,
         help_text="Considerar vagas publicadas nas últimas N horas",
+        verbose_name="Idade máxima (horas)",
     )
     country_indeed = models.CharField(
         max_length=50,
         default="Brazil",
         choices=COUNTRY_CHOICES,
         help_text="País para busca no Indeed e Glassdoor",
+        verbose_name="País (Indeed)",
     )
     linkedin_fetch_description = models.BooleanField(
         default=False,
         help_text="Buscar descrição completa no LinkedIn (aumenta o tempo de busca)",
+        verbose_name="Buscar descrição completa (LinkedIn)",
     )
     linkedin_company_ids = models.CharField(
         max_length=255,
         blank=True,
         null=True,
         help_text="IDs de empresas no LinkedIn separados por vírgula (ex: 123456,789012)",
+        verbose_name="Empresas no LinkedIn (IDs)",
     )
     offset = models.IntegerField(
         default=0,
         help_text="Offset para paginação dos resultados de busca",
+        verbose_name="Pular os primeiros",
     )
 
     class Meta:

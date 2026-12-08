@@ -41,8 +41,19 @@ class TestSearchTermAdminFieldsets:
         assert response.status_code == 200
         content = response.content.decode()
         assert "Identificação" in content
-        assert "Sites de Busca" in content
-        assert "Filtros de Busca" in content
+        assert "Avançado: sites e local" in content
+        assert "Avançado: quantidade e período" in content
+
+
+@pytest.mark.django_db
+def test_termo_novo_nasce_regional_em_santa_helena(client, admin_user):
+    """Os campos avançados vêm recolhidos: o padrão não pode buscar em outra cidade."""
+    client.force_login(admin_user)
+    form = client.get("/admin/courses/searchterm/add/").context["adminform"].form
+
+    assert form["location"].value() == "Santa Helena, Paraná, Brazil"
+    assert form["scope"].value() == "regional"
+    assert form["distance"].value() == 75
 
 
 @pytest.mark.django_db

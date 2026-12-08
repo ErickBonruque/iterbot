@@ -14,7 +14,7 @@ ACTION_KEY = "courses_searchterm_test_search"
 
 class SearchTermInline(TabularInline):
     model = SearchTerm
-    extra = 1
+    extra = 0
     fields = ("label", "term", "scope", "is_default", "priority")
 
 
@@ -80,28 +80,43 @@ class SearchTermAdmin(ModelAdmin):
     fieldsets = (
         (
             "Identificação",
-            {"fields": ("course", "term", "label", "scope", "is_default", "priority")},
-        ),
-        ("Sites de Busca", {"fields": ("site_name",), "classes": ("wide",)}),
-        (
-            "Filtros de Busca",
             {
-                "fields": ("location", "distance", "job_type", "is_remote", "country_indeed"),
-                "classes": ("wide",),
+                "fields": ("course", "term", "label", "scope", "is_default", "priority"),
+                "description": (
+                    "O termo é o que o IterBot pesquisa nos sites de vagas todo dia; o nome "
+                    "é como a opção aparece para o aluno. Para tirar um termo do ar sem "
+                    "apagar, desligue Ativo. Depois de salvar, Testar busca mostra o que o "
+                    "aluno veria."
+                ),
+            },
+        ),
+        # Ajuste fino da busca: os valores padrão servem para a maioria dos termos.
+        (
+            "Avançado: sites e local",
+            {
+                "fields": (
+                    "site_name",
+                    "location",
+                    "distance",
+                    "job_type",
+                    "is_remote",
+                    "country_indeed",
+                ),
+                "classes": ("collapse",),
             },
         ),
         (
-            "Quantidade e Intervalo",
+            "Avançado: quantidade e período",
             {
                 "fields": ("results_wanted", "hours_old", "offset"),
-                "classes": ("wide",),
+                "classes": ("collapse",),
             },
         ),
         (
-            "LinkedIn Avançado",
+            "Avançado: LinkedIn",
             {
                 "fields": ("linkedin_fetch_description", "linkedin_company_ids"),
-                "classes": ("wide",),
+                "classes": ("collapse",),
             },
         ),
         ("Datas", {"fields": ("created_at", "updated_at"), "classes": ("collapse",)}),
@@ -146,6 +161,10 @@ class SearchTermAdmin(ModelAdmin):
         except Exception as exc:
             request.session["job_search_results"] = []
             messages.warning(request, f"Erro ao executar busca: {exc}")
+
+    def get_changeform_initial_data(self, request):
+        # Termo novo pelo admin quase sempre é de estágio na região, com o filtro do curso.
+        return {"scope": SearchTerm.SCOPE_REGIONAL, **super().get_changeform_initial_data(request)}
 
     def changeform_view(self, request, object_id, form_url="", extra_context=None):
         extra_context = extra_context or {}
