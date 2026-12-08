@@ -13,6 +13,12 @@ http:
         customFrameOptionsValue: "SAMEORIGIN"
         referrerPolicy: "strict-origin-when-cross-origin"
 
+    # Limites por IP de origem. Sem sourceCriterion o Traefik usa o endereco
+    # remoto da conexao, que aqui e o IP real do cliente (o Traefik e a borda,
+    # nao ha proxy na frente). NAO usar ipStrategy.depth: sem X-Forwarded-For
+    # vindo do cliente o IP extraido fica vazio e todos caem num balde so
+    # (limite global; medido em 08/12/2026).
+
     # Rate limit geral (trafego publico normal)
     # 100 req/s com burst 50 por IP de origem.
     rate-limit:
@@ -20,31 +26,24 @@ http:
         average: 100
         burst: 50
         period: 1s
-        sourceCriterion:
-          ipStrategy:
-            depth: 1
 
     # Rate limit agressivo para rotas de login (anti brute-force)
-    # 5 tentativas/minuto por IP, burst 10. Qualquer excesso -> 429.
+    # 10 tentativas/minuto por IP, burst 20 (a Wi-Fi do campus sai por um IP so).
+    # O allauth ainda trava a conta apos 5 senhas erradas. Excesso -> 429.
     login-rate-limit:
       rateLimit:
-        average: 5
-        burst: 10
+        average: 10
+        burst: 20
         period: 1m
-        sourceCriterion:
-          ipStrategy:
-            depth: 1
 
     # Rate limit para admin/portal (acesso humano, nao automatizado)
-    # 30 req/min por IP, burst 60.
+    # 300 req/min por IP, burst 150: uma sala inteira na Wi-Fi do campus
+    # (mesmo IP de saida) usando o painel ao mesmo tempo.
     admin-rate-limit:
       rateLimit:
-        average: 30
-        burst: 60
+        average: 300
+        burst: 150
         period: 1m
-        sourceCriterion:
-          ipStrategy:
-            depth: 1
 
     # BasicAuth for WAHA Dashboard
     waha-auth:
