@@ -68,6 +68,8 @@
         <p style="margin-top:10px; font-size:0.85rem; opacity:0.75;">
             No celular do bot: WhatsApp &rsaquo; Dispositivos conectados &rsaquo; Conectar dispositivo.
             O código é renovado sozinho enquanto esta tela estiver aberta.
+            Se o celular recusar logo depois de desconectar, espere uns 30 s, clique em
+            Reiniciar sessão e escaneie o código novo.
         </p>
     </article>
     {% else %}
@@ -156,14 +158,16 @@
     var panel = document.getElementById('waha-pairing');
     if (!panel) return;
 
-    // O WAHA troca o QR a cada poucos segundos; enquanto o operador estiver
-    // olhando a tela, buscamos de novo para nunca exibir um código vencido.
-    // O intervalo conta a partir da resposta (e não do disparo) porque a
-    // requisição do QR pode levar mais de 10s do lado do WAHA — com setInterval
-    // as chamadas se sobreporiam.
+    // O WAHA troca o QR de tempos em tempos; enquanto a tela estiver aberta,
+    // buscamos de novo para nunca exibir um código vencido. A próxima busca só
+    // é agendada depois que a anterior responde (o WAHA às vezes leva mais de
+    // 10 s) e cada rodada tem um número: resposta de rodada antiga é
+    // descartada, para um QR velho nunca cobrir o novo.
     var POLL_MS = 6000;
     var pollTimer = null;
-    var polling = false;
+    var rodada = 0;
+    var DICA_QR = 'Escaneie com o celular do bot. Se ele recusar, espere uns 30 s, '
+        + 'clique em Reiniciar sessão e escaneie o código novo.';
 
     var statusField = panel.querySelector('[data-field="session-status"]');
     var hintField = panel.querySelector('[data-field="hint"]');
@@ -171,16 +175,11 @@
     var csrfToken = panel.querySelector('[name=csrfmiddlewaretoken]').value;
 
     function stopPolling() {
-        polling = false;
+        rodada += 1;
         if (pollTimer) {
             clearTimeout(pollTimer);
             pollTimer = null;
         }
-    }
-
-    function scheduleNextFetch() {
-        if (!polling) return;
-        pollTimer = setTimeout(fetchQr, POLL_MS);
     }
 
     function showQr(dataUri) {
@@ -193,42 +192,50 @@
         qrImage.style.display = 'none';
     }
 
-    function fetchQr() {
+    function fetchQr(minhaRodada) {
         fetch("{% url 'admin:waha_qr_api' %}", {
             headers: {"X-Requested-With": "XMLHttpRequest"}
         })
         .then(function(r) { return r.json(); })
         .then(function(data) {
+            if (minhaRodada !== rodada) return;
             statusField.textContent = data.session_status || '—';
             if (data.available) {
                 showQr(data.image);
-                hintField.textContent = 'Escaneie o código com o celular do bot.';
+                hintField.textContent = DICA_QR;
                 return;
             }
 
             hideQr();
             if (data.session_status === 'WORKING') {
-                hintField.textContent = 'WhatsApp conectado — nenhum pareamento necessário.';
+                hintField.textContent = 'WhatsApp conectado. Nenhum pareamento necessário.';
                 stopPolling();
                 return;
             }
-            hintField.textContent = data.error || 'QR indisponível no momento.';
+            hintField.textContent = data.error || 'QR ainda não disponível. Tentando de novo...';
         })
         .catch(function() {
-            hintField.textContent = 'Erro ao consultar o WAHA.';
+            if (minhaRodada !== rodada) return;
+            hintField.textContent = 'Erro ao consultar o WAHA. Tentando de novo...';
+        })
+        .finally(function() {
+            if (minhaRodada !== rodada) return;
+            pollTimer = setTimeout(function() { fetchQr(minhaRodada); }, POLL_MS);
         });
     }
 
     function startPolling() {
-        fetchQr();
         stopPolling();
-        pollTimer = setInterval(fetchQr, POLL_MS);
+        fetchQr(rodada);
     }
 
-    function postAction(url, button, busyLabel) {
+    function postAction(url, button, busyLabel, okMessage) {
         var originalLabel = button.textContent;
         button.disabled = true;
         button.textContent = busyLabel;
+        // O QR atual deixa de valer: some da tela até chegar o novo.
+        stopPolling();
+        hideQr();
         return fetch(url, {
             method: "POST",
             headers: {"X-CSRFToken": csrfToken, "X-Requested-With": "XMLHttpRequest"}
@@ -236,7 +243,7 @@
         .then(function(r) { return r.json(); })
         .then(function(data) {
             hintField.textContent = data.success
-                ? 'Sessão reiniciada — aguardando o QR.'
+                ? okMessage
                 : 'O WAHA recusou a operação. Veja os logs do serviço.';
             if (data.success) startPolling();
         })
@@ -252,12 +259,14 @@
     panel.querySelector('[data-action="show-qr"]').addEventListener('click', startPolling);
 
     panel.querySelector('[data-action="restart"]').addEventListener('click', function() {
-        postAction("{% url 'admin:waha_restart_api' %}", this, 'Reiniciando...');
+        postAction("{% url 'admin:waha_restart_api' %}", this, 'Reiniciando...',
+            'Sessão reiniciada. Aguardando o QR novo...');
     });
 
     panel.querySelector('[data-action="logout"]').addEventListener('click', function() {
         if (!confirm('Isso desconecta o número que o bot usa hoje. Continuar?')) return;
-        postAction("{% url 'admin:waha_logout_api' %}", this, 'Desconectando...');
+        postAction("{% url 'admin:waha_logout_api' %}", this, 'Desconectando...',
+            'Número desconectado. Aguardando o QR novo...');
     });
 
     window.addEventListener('beforeunload', stopPolling);
