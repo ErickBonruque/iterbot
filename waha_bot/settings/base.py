@@ -137,6 +137,9 @@ ACCOUNT_EMAIL_VERIFICATION = "mandatory"
 ACCOUNT_UNIQUE_EMAIL = True
 ACCOUNT_USERNAME_REQUIRED = False
 ACCOUNT_ADAPTER = "apps.users.adapters.UTFPRAccountAdapter"
+# Sem isto o allauth põe "[<nome do Site>] " no assunto, e o Site do banco
+# ficou com o nome padrão "example.com".
+ACCOUNT_EMAIL_SUBJECT_PREFIX = "[IterBot UTFPR] "
 # Bloqueio por conta após senhas erradas (padrão do allauth 0.57, explícito
 # porque o portal /empresas não tem mais BasicAuth na frente). Fica no cache
 # (Redis em produção). O Traefik limita por IP (login-rate-limit).

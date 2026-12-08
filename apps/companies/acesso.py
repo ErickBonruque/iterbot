@@ -38,16 +38,17 @@ class AcessoEnviado:
     email_enviado: bool
 
 
-def conflito_de_email(email: str, company: Company | None = None) -> str | None:
-    """Motivo pelo qual ``email`` não pode ser o login de ``company``; None se pode."""
-    user = User.objects.filter(email__iexact=email).first()
-    if user is not None:
-        outra = Company.objects.filter(user=user).exclude(pk=getattr(company, "pk", None))
-        if outra.exists():
-            return "Este e-mail já é o login de outra empresa."
-        if user.is_staff:
-            return "Este e-mail é de uma conta da equipe da UTFPR."
-        return None
+def conflito_de_email(email: str) -> str | None:
+    """Motivo pelo qual ``email`` não pode virar um login novo de empresa; None se pode.
+
+    Nunca reaproveitamos uma conta que já existe: ligar a empresa a ela e mandar o
+    link de senha entregaria a conta de outra pessoa a quem recebe o link.
+    """
+    if User.objects.filter(email__iexact=email).exists():
+        return (
+            "Este e-mail já tem uma conta no IterBot (empresa, equipe ou aluno). "
+            "Use outro e-mail; se a empresa já tem login, ela entra pelo portal."
+        )
     # O signal de User cria um perfil com o mesmo e-mail, que é único entre perfis.
     if UserProfile.objects.filter(email__iexact=email).exists():
         return "Este e-mail já está cadastrado como aluno no bot."
@@ -56,30 +57,40 @@ def conflito_de_email(email: str, company: Company | None = None) -> str | None:
 
 @transaction.atomic
 def garantir_login(company: Company) -> User:
-    """Login do portal da empresa: o vinculado, um sem empresa com o mesmo e-mail, ou um novo."""
+    """Login do portal ainda sem senha para ``company``: cria um novo ou devolve o vinculado.
+
+    Só serve para o primeiro acesso. Se a empresa já criou a senha (ou se cadastrou
+    sozinha pelo portal), recusa: quem esqueceu usa "Esqueci a senha", que prova
+    que a pessoa tem acesso à caixa de e-mail.
+    """
     if company.user_id is None:
-        motivo = conflito_de_email(company.email, company)
+        motivo = conflito_de_email(company.email)
         if motivo:
             raise AcessoEmpresaError(motivo)
-        user = User.objects.filter(email__iexact=company.email).first()
-        if user is None:
-            user = User(username=company.email, email=company.email)
-            user.set_unusable_password()
-            user.save()
+        user = User(username=company.email, email=company.email)
+        user.set_unusable_password()
+        user.save()
         company.user = user
         company.save(update_fields=["user", "updated_at"])
     user = company.user
-    # Quem a UTFPR cadastrou não passa pela confirmação de e-mail do allauth.
+    if user.is_staff or user.is_superuser:
+        raise AcessoEmpresaError("O login desta empresa é uma conta da equipe.")
+    if user.has_usable_password():
+        raise AcessoEmpresaError(
+            'A empresa já tem senha. Se esqueceu, ela usa "Esqueci a senha" na tela de entrada.'
+        )
+    # Conta criada pela UTFPR, ainda sem senha: o link vai ao e-mail da empresa e
+    # dispensa a confirmação do allauth.
     EmailAddress.objects.update_or_create(
-        user=user, email__iexact=user.email, defaults={"email": user.email, "verified": True}
+        user=user,
+        email__iexact=user.email,
+        defaults={"email": user.email, "verified": True, "primary": True},
     )
-    EmailAddress.objects.filter(user=user).exclude(email__iexact=user.email).update(primary=False)
-    EmailAddress.objects.filter(user=user, email__iexact=user.email).update(primary=True)
     return user
 
 
 def enviar_acesso(company: Company, request=None) -> AcessoEnviado:
-    """Garante o login e manda à empresa o e-mail com o link para criar a senha."""
+    """Manda à empresa o e-mail com o link para criar a senha (só no primeiro acesso)."""
     user = garantir_login(company)
     key = default_token_generator.make_token(user)
     path = reverse(

@@ -86,7 +86,7 @@ class TestCadastrarEmpresaPeloAdmin:
         response = staff_client.post("/admin/jobs/company/add/", DADOS)
 
         assert response.status_code == 200
-        assert "já é o login de outra empresa" in response.content.decode()
+        assert "já tem uma conta no IterBot" in response.content.decode()
         assert not Company.objects.filter(cnpj__contains="11").exists()
 
     def test_falha_no_email_ainda_mostra_o_link(self, staff_client):
@@ -146,3 +146,60 @@ class TestEmpresaCriaSenhaEEntra:
         with pytest.raises(AcessoEmpresaError):
             enviar_acesso(company)
         assert not User.objects.filter(email="aluno@alunos.utfpr.edu.br").exists()
+
+
+@pytest.mark.django_db
+def test_assunto_do_email_leva_o_nome_do_iterbot():
+    company = Company.objects.create(nome="X", cnpj="11.222.333/0001-81", email="x@example.com")
+    with patch("apps.users.adapters.send_transactional_email") as send:
+        send.return_value = {"status": "sent"}
+        enviar_acesso(company)
+    assunto = send.call_args.kwargs["subject"]
+    assert assunto.startswith("[IterBot UTFPR] ")
+    assert "example.com" not in assunto
+
+
+@pytest.mark.django_db
+class TestNaoEntregaContaQueJaExiste:
+    """O link de senha nunca pode servir para tomar a conta de quem já entra no portal."""
+
+    def test_empresa_que_ja_criou_senha_nao_recebe_link_pelo_admin(self, client):
+        admin = User.objects.create_superuser("chefe", "chefe@iterbot.local", "x")
+        client.force_login(admin)
+        dona = User.objects.create_user("dona", "dona@example.com", "SenhaDaEmpresa#1")
+        company = Company.objects.create(
+            user=dona, nome="Ativa", cnpj="11.222.333/0001-81", email="dona@example.com"
+        )
+
+        response = client.post(
+            "/admin/jobs/company/",
+            {"action": "send_portal_access", "_selected_action": [company.pk]},
+            follow=True,
+        )
+
+        mensagens = " ".join(str(m) for m in response.context["messages"])
+        assert "já tem senha" in mensagens
+        assert "/accounts/password/reset/key/" not in mensagens
+        assert ENVIADOS == []
+
+    def test_conta_existente_com_o_mesmo_email_nao_e_reaproveitada(self):
+        User.objects.create_user("alguem", "alguem@example.com", "x")
+        company = Company.objects.create(
+            nome="Nova", cnpj="11.222.333/0001-81", email="alguem@example.com"
+        )
+
+        with pytest.raises(AcessoEmpresaError):
+            enviar_acesso(company)
+        company.refresh_from_db()
+        assert company.user is None
+        assert ENVIADOS == []
+
+    def test_cadastro_proprio_sem_confirmar_nao_vira_verificado(self):
+        dono = User.objects.create_user("auto", "auto@example.com", "SenhaPropria#1")
+        company = Company.objects.create(
+            user=dono, nome="Auto", cnpj="11.222.333/0001-81", email="auto@example.com"
+        )
+
+        with pytest.raises(AcessoEmpresaError):
+            enviar_acesso(company)
+        assert not EmailAddress.objects.filter(user=dono, verified=True).exists()
